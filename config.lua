@@ -206,7 +206,7 @@ forgeFiendishLimit = 20
 forgeFiendishIntervalType = "hour"
 forgeFiendishIntervalTime = "1"
 forgeInfluencedIntervalType = "minute"
-forgeInfluencedIntervalTime = "5"
+forgeInfluencedIntervalTime = "2"
 
 ruseChanceFormulaA = 0.0307576
 ruseChanceFormulaB = 0.440697
