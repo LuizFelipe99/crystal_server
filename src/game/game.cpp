@@ -11946,6 +11946,19 @@ bool Game::addInfluencedMonster(const std::shared_ptr<Monster> &monster) {
 	return false;
 }
 
+bool Game::influenceMonsterOnSpawn(const std::shared_ptr<Monster> &monster) {
+	if (!monster) {
+		return false;
+	}
+
+	const auto monsterTile = monster->getTile();
+	if (!monsterTile || monsterTile->hasFlag(TILESTATE_NOLOGOUT)) {
+		return false;
+	}
+
+	return addInfluencedMonster(monster);
+}
+
 void Game::rebuildForgeableMonsters() {
 	forgeableMonsters.clear();
 	for (const auto &[monsterId, monster] : monsters) {

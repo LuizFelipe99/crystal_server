@@ -2718,8 +2718,15 @@ void Monster::applyStacks() {
 	// Change health based in stacks
 	const auto percentToIncrement = 1 + (15 * forgeStack + 35) / 100.f;
 	auto newHealth = static_cast<int32_t>(std::ceil(static_cast<float>(healthMax) * percentToIncrement));
+	const auto previousHealthMax = healthMax;
 	healthMax = newHealth;
-	health = newHealth;
+	if (previousHealthMax <= 0) {
+		health = newHealth;
+		return;
+	}
+
+	const auto healthRatio = static_cast<float>(health) / static_cast<float>(previousHealthMax);
+	health = std::max<int32_t>(1, static_cast<int32_t>(std::ceil(static_cast<float>(newHealth) * healthRatio)));
 }
 
 void Monster::configureForgeSystem() {
