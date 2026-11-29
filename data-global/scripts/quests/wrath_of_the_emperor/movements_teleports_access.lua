@@ -40,20 +40,27 @@ local config = {
 	{ Access = Storage.Quest.U8_6.WrathOfTheEmperor.TeleportAccess.InnerSanctum, teleportPos = Position(33028, 31084, 13), destinationA = Position(33109, 31122, 12), destinationB = Position(33028, 31086, 13) },
 }
 
+local FREE_ACCESS_LEVEL = 1
+
+local function resolveAccessLevel(player, accessStorage)
+	return math.max(player:getStorageValue(accessStorage), FREE_ACCESS_LEVEL)
+end
+
 local function tpX(i, player, position)
-	if player:getStorageValue(config[i].Access) == 1 then
+	local accessLevel = resolveAccessLevel(player, config[i].Access)
+	if accessLevel == 1 then
 		if position == config[i].teleportPos then
 			return config[i].destinationA
 		else
 			return config[i].destinationB
 		end
-	elseif player:getStorageValue(config[i].Access) == 2 then
+	elseif accessLevel == 2 then
 		if position == config[i].teleportPos then
 			return config[i].destinationC
 		else
 			return config[i].destinationB
 		end
-	elseif player:getStorageValue(config[i].Access) == 3 then
+	elseif accessLevel == 3 then
 		if position == config[i].teleportPos then
 			if Tile(config[i].itemPos):getItemById(11673) then
 				config[i].itemPos:removeItem(11673, 1)
