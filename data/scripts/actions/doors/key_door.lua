@@ -27,17 +27,8 @@ end
 
 local keyDoor = Action()
 function keyDoor.onUse(player, item, fromPosition, target, toPosition, isHotkey)
-	local isPermanentlySealed = table.contains({ 1001, 101 }, item.actionid)
-
-	for index, value in ipairs(KeyDoorTable) do
-		if value.lockedDoor == item.itemid and item.actionid > 0 and not isPermanentlySealed then
-			item:transform(value.openDoor)
-			item:getPosition():sendSingleSoundEffect(SOUND_EFFECT_TYPE_ACTION_OPEN_DOOR)
-			return true
-		end
-	end
-
-	if table.contains(keyLockedDoor, item.itemid) or (table.contains(keyUnlockedDoor, item.itemid) and isPermanentlySealed) then
+	-- It is locked msg
+	if table.contains(keyLockedDoor, item.itemid) or (table.contains(keyUnlockedDoor, item.itemid) and table.contains({ 1001, 101 }, item.actionid)) then
 		player:sendTextMessage(MESSAGE_LOOK, "It is locked.")
 		return true
 	end

@@ -13,10 +13,15 @@ local questDoor = Action()
 function questDoor.onUse(player, item, fromPosition, target, toPosition, isHotkey)
 	for index, value in ipairs(QuestDoorTable) do
 		if value.closedDoor == item.itemid then
-			item:transform(value.openDoor)
-			item:getPosition():sendSingleSoundEffect(SOUND_EFFECT_TYPE_ACTION_OPEN_DOOR)
-			player:teleportTo(toPosition, true)
-			return true
+			if item.actionid > 0 and player:getStorageValue(item.actionid) ~= -1 then
+				item:transform(value.openDoor)
+				item:getPosition():sendSingleSoundEffect(SOUND_EFFECT_TYPE_ACTION_OPEN_DOOR)
+				player:teleportTo(toPosition, true)
+				return true
+			else
+				player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "The door seems to be sealed against unwanted intruders.")
+				return true
+			end
 		end
 	end
 
