@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<monsters>
+	<monster centerx="1424" centery="988" centerz="8" radius="1">
+		<monster name="Faceless Bane" x="0" y="0" z="8" spawntime="90" direction="2" />
+	</monster>
+	<monster centerx="1450" centery="988" centerz="8" radius="1">
+		<monster name="Grand Master Oberon" x="0" y="0" z="8" spawntime="90" direction="2" />
+	</monster>
+	<monster centerx="1424" centery="974" centerz="8" radius="1">
+		<monster name="Count Vlarkorth" x="0" y="0" z="8" spawntime="90" direction="2" />
+	</monster>
+	<monster centerx="1450" centery="974" centerz="8" radius="1">
+		<monster name="Lady Tenebris" x="0" y="0" z="8" spawntime="90" direction="2" />
+	</monster>
+	<monster centerx="1424" centery="960" centerz="8" radius="1">
+		<monster name="Lord Azaram" x="0" y="0" z="8" spawntime="90" direction="2" />
+	</monster>
+	<monster centerx="1450" centery="960" centerz="8" radius="1">
+		<monster name="Izcandar the Banished" x="0" y="0" z="8" spawntime="90" direction="2" />
+	</monster>
+	<monster centerx="1424" centery="946" centerz="8" radius="1">
+		<monster name="Alptramun" x="0" y="0" z="8" spawntime="90" direction="2" />
+	</monster>
+	<monster centerx="1450" centery="946" centerz="8" radius="1">
+		<monster name="Gaz'haragoth" x="0" y="0" z="8" spawntime="90" direction="2" />
+	</monster>
+	<monster centerx="1424" centery="932" centerz="8" radius="1">
+		<monster name="The Scourge of Oblivion" x="0" y="0" z="8" spawntime="90" direction="2" />
+	</monster>
+	<monster centerx="1437" centery="913" centerz="8" radius="1">
+		<monster name="The Nightmare Beast" x="0" y="0" z="8" spawntime="90" direction="2" />
+	</monster>
+</monsters>

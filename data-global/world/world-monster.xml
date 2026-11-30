@@ -52505,6 +52505,162 @@
 		<monster name="Master Dragon" x="1" y="-1" z="7" spawntime="60" />
 		<monster name="Master Dragon" x="0" y="0" z="7" spawntime="60" />
 	</monster>
+	<monster centerx="31726" centery="33930" centerz="7" radius="5">
+		<monster name="Anomaly" x="-5" y="4" z="7" spawntime="60" direction="2" />
+		<monster name="Eradicator" x="-3" y="4" z="7" spawntime="60" direction="2" />
+		<monster name="Outburst" x="-1" y="4" z="7" spawntime="60" direction="2" />
+		<monster name="Realityquake" x="1" y="4" z="7" spawntime="60" />
+		<monster name="Rupture" x="3" y="4" z="7" spawntime="60" direction="2" />
+		<monster name="World Devourer" x="5" y="4" z="7" spawntime="60" direction="2" />
+	</monster>
+	<monster centerx="31699" centery="33931" centerz="7" radius="4">
+		<monster name="Scarlett Etzel" x="-4" y="3" z="7" spawntime="120" direction="2" />
+		<monster name="Grand Master Oberon" x="-2" y="3" z="7" spawntime="120" direction="2" />
+		<monster name="The Brainstealer" x="0" y="3" z="7" spawntime="90" direction="2" />
+		<monster name="Ratmiral Blackwhiskers" x="2" y="3" z="7" spawntime="120" direction="2" />
+		<monster name="Faceless Bane" x="4" y="3" z="7" spawntime="120" direction="2" />
+	</monster>
+	<monster centerx="31715" centery="33931" centerz="7" radius="4">
+		<monster name="Count Vlarkorth" x="-4" y="3" z="7" spawntime="120" direction="2" />
+		<monster name="Duke Krule" x="-2" y="3" z="7" spawntime="120" direction="2" />
+		<monster name="Earl Osam" x="0" y="3" z="7" spawntime="120" direction="2" />
+		<monster name="Lord Azaram" x="2" y="3" z="7" spawntime="120" direction="2" />
+		<monster name="Sir Baeloc" x="4" y="3" z="7" spawntime="120" direction="2" />
+	</monster>
+	<monster centerx="31619" centery="33936" centerz="7" radius="5">
+		<monster name="Grand Commander Soeren" x="-5" y="-5" z="7" spawntime="60" direction="1" />
+		<monster name="Grand Chaplain Gaunder" x="5" y="-5" z="7" spawntime="60" direction="3" />
+		<monster name="Grand Master Oberon" x="-5" y="-3" z="7" spawntime="60" direction="1" />
+		<monster name="Preceptor Lazare" x="5" y="-3" z="7" spawntime="60" direction="3" />
+		<monster name="Custodian" x="-5" y="-1" z="7" spawntime="60" direction="1" />
+		<monster name="Faceless Bane" x="5" y="-1" z="7" spawntime="60" direction="3" />
+		<monster name="Gaffir" x="-5" y="1" z="7" spawntime="60" direction="1" />
+		<monster name="Ratmiral Blackwhiskers" x="5" y="1" z="7" spawntime="60" direction="3" />
+		<monster name="Guard Captain Quaid" x="-5" y="3" z="7" spawntime="60" direction="1" />
+		<monster name="Timira the Many-Headed" x="5" y="3" z="7" spawntime="60" direction="3" />
+		<monster name="Scarlett Etzel" x="-5" y="5" z="7" spawntime="60" direction="1" />
+		<monster name="The Brainstealer" x="5" y="5" z="7" spawntime="60" direction="3" />
+	</monster>
+	<monster centerx="31631" centery="33936" centerz="7" radius="5">
+		<monster name="Duke Krule" x="-5" y="-5" z="7" spawntime="120" direction="1" />
+		<monster name="Earl Osam" x="5" y="-5" z="7" spawntime="120" direction="3" />
+		<monster name="Count Vlarkorth" x="-5" y="-3" z="7" spawntime="120" direction="1" />
+		<monster name="Lord Azaram" x="5" y="-3" z="7" spawntime="120" direction="3" />
+		<monster name="The Unwelcome" x="-5" y="-1" z="7" spawntime="60" direction="1" />
+		<monster name="Sir Baeloc" x="5" y="-1" z="7" spawntime="120" direction="3" />
+		<monster name="The Fear Feaster" x="-5" y="1" z="7" spawntime="60" direction="1" />
+		<monster name="Drume" x="5" y="1" z="7" spawntime="120" direction="3" />
+		<monster name="The Dread Maiden" x="-5" y="3" z="7" spawntime="60" direction="1" />
+		<monster name="Brokul" x="5" y="3" z="7" spawntime="120" direction="3" />
+		<monster name="The Pale Worm" x="-5" y="5" z="7" spawntime="60" direction="1" />
+		<monster name="Tanjis" x="5" y="5" z="7" spawntime="120" direction="3" />
+	</monster>
+	<monster centerx="31643" centery="33936" centerz="7" radius="5">
+		<monster name="Outburst" x="-5" y="-5" z="7" spawntime="60" direction="1" />
+		<monster name="Realityquake" x="5" y="-5" z="7" spawntime="60" />
+		<monster name="Eradicator" x="-5" y="-3" z="7" spawntime="60" direction="1" />
+		<monster name="World Devourer" x="5" y="-3" z="7" spawntime="60" direction="3" />
+		<monster name="Anomaly" x="-5" y="-1" z="7" spawntime="60" direction="1" />
+		<monster name="Rupture" x="5" y="-1" z="7" spawntime="60" direction="3" />
+		<monster name="Jaul" x="-5" y="1" z="7" spawntime="60" direction="1" />
+		<monster name="King Zelos" x="5" y="1" z="7" spawntime="90" direction="3" />
+		<monster name="Obujos" x="-5" y="3" z="7" spawntime="120" direction="1" />
+		<monster name="Magma Bubble" x="5" y="3" z="7" spawntime="60" direction="3" />
+		<monster name="Alptramun" x="-5" y="5" z="7" spawntime="60" direction="1" />
+		<monster name="The Primal Menace" x="5" y="5" z="7" spawntime="60" direction="3" />
+	</monster>
+	<monster centerx="31699" centery="33943" centerz="7" radius="4">
+		<monster name="The Pale Worm" x="-4" y="-3" z="7" spawntime="90" />
+		<monster name="The Dread Maiden" x="-2" y="-3" z="7" spawntime="90" />
+		<monster name="The Fear Feaster" x="0" y="-3" z="7" spawntime="90" />
+		<monster name="The Unwelcome" x="2" y="-3" z="7" spawntime="90" />
+		<monster name="Timira the Many-Headed" x="4" y="-3" z="7" spawntime="90" />
+	</monster>
+	<monster centerx="31715" centery="33943" centerz="7" radius="4">
+		<monster name="Drume" x="-4" y="-3" z="7" spawntime="120" />
+		<monster name="Alptramun" x="-2" y="-3" z="7" spawntime="60" />
+		<monster name="Obujos" x="0" y="-3" z="7" spawntime="120" />
+		<monster name="Tanjis" x="2" y="-3" z="7" spawntime="120" />
+		<monster name="Brokul" x="4" y="-3" z="7" spawntime="120" />
+	</monster>
+	<monster centerx="31701" centery="33947" centerz="7" radius="5">
+		<monster name="Chagorz" x="4" y="-5" z="7" spawntime="90" direction="1" />
+		<monster name="Vemiath" x="4" y="-3" z="7" spawntime="90" direction="1" />
+		<monster name="Murcion" x="4" y="-1" z="7" spawntime="90" direction="1" />
+		<monster name="Ichgahal" x="4" y="1" z="7" spawntime="90" direction="1" />
+		<monster name="Bakragore" x="4" y="3" z="7" spawntime="90" direction="1" />
+		<monster name="King Zelos" x="4" y="5" z="7" spawntime="90" direction="1" />
+	</monster>
+	<monster centerx="31714" centery="33947" centerz="7" radius="5">
+		<monster name="Goshnar's Cruelty" x="-4" y="-5" z="7" spawntime="90" direction="3" />
+		<monster name="Goshnar's Greed" x="-4" y="-3" z="7" spawntime="90" direction="3" />
+		<monster name="Goshnar's Hatred" x="-4" y="-1" z="7" spawntime="90" direction="3" />
+		<monster name="Goshnar's Malice" x="-4" y="1" z="7" spawntime="90" direction="3" />
+		<monster name="Goshnar's Spite" x="-4" y="3" z="7" spawntime="90" direction="3" />
+		<monster name="Goshnar's Megalomania Green" x="-4" y="5" z="7" spawntime="90" direction="3" />
+	</monster>
+	<monster centerx="31607" centery="33952" centerz="7" radius="5">
+		<monster name="Xogixath" x="-5" y="-5" z="7" spawntime="60" />
+		<monster name="The Mutated Pumpkin" x="5" y="-5" z="7" spawntime="60" />
+		<monster name="The Time Guardian" x="-5" y="-3" z="7" spawntime="60" />
+		<monster name="The Nightmare Beast" x="5" y="-3" z="7" spawntime="60" />
+		<monster name="The Unarmored Voidborn" x="-5" y="-1" z="7" spawntime="60" />
+		<monster name="Unaz the Mean" x="5" y="-1" z="7" spawntime="60" />
+		<monster name="The Source of Corruption" x="-5" y="1" z="7" spawntime="60" />
+		<monster name="Urmahlullu the Weakened" x="5" y="1" z="7" spawntime="60" />
+		<monster name="The Shatterer" x="-5" y="3" z="7" spawntime="60" />
+		<monster name="Utua Stone Sting" x="5" y="3" z="7" spawntime="60" />
+		<monster name="The Rootkraken" x="-5" y="5" z="7" spawntime="60" />
+		<monster name="Vok the Freakish" x="5" y="5" z="7" spawntime="60" />
+	</monster>
+	<monster centerx="31619" centery="33952" centerz="7" radius="5">
+		<monster name="Lokathmor" x="-5" y="-5" z="7" spawntime="60" />
+		<monster name="Tarbaz" x="5" y="-5" z="7" spawntime="60" />
+		<monster name="Mazoran" x="-5" y="-3" z="7" spawntime="60" />
+		<monster name="The Blazing Rose" x="5" y="-3" z="7" spawntime="60" />
+		<monster name="Mazzinor" x="-5" y="-1" z="7" spawntime="60" />
+		<monster name="The Count of the Core" x="5" y="-1" z="7" spawntime="60" />
+		<monster name="Megasylvan Yselda" x="-5" y="1" z="7" spawntime="60" />
+		<monster name="The Diamond Blossom" x="5" y="1" z="7" spawntime="60" />
+		<monster name="Plagueroot" x="-5" y="3" z="7" spawntime="60" />
+		<monster name="The Duke of the Depths" x="5" y="3" z="7" spawntime="60" />
+		<monster name="Razzagorn" x="-5" y="5" z="7" spawntime="60" />
+		<monster name="The Lily of Night" x="5" y="5" z="7" spawntime="60" />
+	</monster>
+	<monster centerx="31631" centery="33952" centerz="7" radius="5">
+		<monster name="Amenef the Burning" x="-5" y="-5" z="7" spawntime="60" />
+		<monster name="Groam" x="5" y="-5" z="7" spawntime="60" />
+		<monster name="Arbaziloth" x="-5" y="-3" z="7" spawntime="60" />
+		<monster name="Hirintror" x="5" y="-3" z="7" spawntime="60" />
+		<monster name="Black Vixen" x="-5" y="-1" z="7" spawntime="60" />
+		<monster name="Irgix The Flimsy" x="5" y="-1" z="7" spawntime="60" />
+		<monster name="Bloodback" x="-5" y="1" z="7" spawntime="60" />
+		<monster name="Kroazur" x="5" y="1" z="7" spawntime="60" />
+		<monster name="Darkfang" x="-5" y="3" z="7" spawntime="60" />
+		<monster name="Lady Tenebris" x="5" y="3" z="7" spawntime="60" />
+		<monster name="Gnomevil" x="-5" y="5" z="7" spawntime="60" />
+		<monster name="Lisa" x="5" y="5" z="7" spawntime="60" />
+	</monster>
+	<monster centerx="31643" centery="33952" centerz="7" radius="5">
+		<monster name="Chagorz" x="-5" y="-5" z="7" spawntime="90" direction="1" />
+		<monster name="Goshnar's Cruelty" x="5" y="-5" z="7" spawntime="90" direction="3" />
+		<monster name="Vemiath" x="-5" y="-3" z="7" spawntime="90" direction="1" />
+		<monster name="Goshnar's Greed" x="5" y="-3" z="7" spawntime="90" direction="3" />
+		<monster name="Murcion" x="-5" y="-1" z="7" spawntime="90" direction="1" />
+		<monster name="Goshnar's Hatred" x="5" y="-1" z="7" spawntime="90" direction="3" />
+		<monster name="Ichgahal" x="-5" y="1" z="7" spawntime="90" direction="1" />
+		<monster name="Goshnar's Malice" x="5" y="1" z="7" spawntime="90" direction="3" />
+		<monster name="Bakragore" x="-5" y="3" z="7" spawntime="90" direction="1" />
+		<monster name="Goshnar's Spite" x="5" y="3" z="7" spawntime="90" direction="3" />
+		<monster name="Ahau" x="-5" y="5" z="7" spawntime="60" />
+		<monster name="Goshnar's Megalomania Green" x="5" y="5" z="7" spawntime="90" direction="3" />
+	</monster>
+	<monster centerx="31704" centery="33954" centerz="7" radius="1">
+		<monster name="Magma Bubble" x="1" y="0" z="7" spawntime="60" direction="1" />
+	</monster>
+	<monster centerx="31711" centery="33954" centerz="7" radius="1">
+		<monster name="The Primal Menace" x="-1" y="0" z="7" spawntime="60" direction="3" />
+	</monster>
 	<monster centerx="10287" centery="10188" centerz="8" radius="1">
 		<monster name="Rotworm" x="0" y="0" z="8" spawntime="90" />
 	</monster>
@@ -81391,9 +81547,6 @@
 	</monster>
 	<monster centerx="33054" centery="31095" centerz="9" radius="1">
 		<monster name="Draken Warmaster" x="0" y="0" z="9" spawntime="90" />
-	</monster>
-	<monster centerx="32050" centery="31096" centerz="9" radius="3">
-		<monster name="Undead Dragon" x="0" y="1" z="9" spawntime="90" />
 	</monster>
 	<monster centerx="32773" centery="31096" centerz="9" radius="2">
 		<monster name="Ghoul" x="-1" y="0" z="9" spawntime="90" />
