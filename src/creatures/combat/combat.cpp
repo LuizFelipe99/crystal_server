@@ -837,7 +837,8 @@ void Combat::CombatHealthFunc(const std::shared_ptr<Creature> &caster, const std
 		auto &proficiencyPerk = attackerPlayer->getEquippedWeaponProficiency();
 
 		// Proficiency Perk: skillPercentageAsExtraDamageForAutoAttack
-		if (const std::shared_ptr<Creature> &attackedCreature = attackerPlayer->getAttackedCreature()) {
+		const bool isAutoAttackDamage = damage.instantSpellName.empty() && damage.runeSpellName.empty() && (damage.origin == ORIGIN_MELEE || damage.origin == ORIGIN_RANGED);
+		if (const std::shared_ptr<Creature> &attackedCreature = attackerPlayer->getAttackedCreature(); isAutoAttackDamage) {
 			if (attackedCreature && (attackedCreature == targetMonster || attackedCreature == targetPlayer)) {
 				for (const auto &[skillType, bonusPercent] : proficiencyPerk.skillPercentageAsExtraDamageForAutoAttack) {
 					const uint16_t skillLevel = attackerPlayer->getSkillLevel(skillType);
@@ -2778,7 +2779,8 @@ void Combat::applyExtensions(const std::shared_ptr<Creature> &caster, const std:
 				const auto &proficiencyPerk = player->getEquippedWeaponProficiency();
 
 				// Proficiency Perk: critHitChanceForAutoAttack
-				if (!isTargetCritical && attackedCreature == targetCreature) {
+				const bool isAutoAttackDamage = targetDamage.instantSpellName.empty() && targetDamage.runeSpellName.empty() && (targetDamage.origin == ORIGIN_MELEE || targetDamage.origin == ORIGIN_RANGED);
+				if (!isTargetCritical && isAutoAttackDamage && attackedCreature == targetCreature) {
 					const uint16_t critHitChanceForAutoAttack = proficiencyPerk.critHitChanceForAutoAttack;
 					if (critHitChanceForAutoAttack > 0) {
 						if (rand <= static_cast<int32_t>(baseCriticalHitChance + criticalHitLowBlowChance + critHitChanceForAutoAttack)) {
@@ -2814,7 +2816,7 @@ void Combat::applyExtensions(const std::shared_ptr<Creature> &caster, const std:
 
 				if (isTargetCritical) {
 					// Proficiency Perk: critExtraDamageForAutoAttack
-					if (attackedCreature == targetCreature) {
+					if (isAutoAttackDamage && attackedCreature == targetCreature) {
 						const int32_t critExtraDamageForAutoAttack = static_cast<int32_t>(proficiencyPerk.critExtraDamageForAutoAttack);
 						if (critExtraDamageForAutoAttack > 0) {
 							finalCriticalHitDamage += critExtraDamageForAutoAttack;
