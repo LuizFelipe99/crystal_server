@@ -51489,13 +51489,13 @@
 		<monster name="Deepling Warrior" x="0" y="0" z="7" spawntime="60" />
 	</monster>
 	<monster centerx="31774" centery="33252" centerz="7" radius="1">
-		<monster name="Rat" x="0" y="0" z="7" spawntime="60" direction="2" />
+		<monster name="Easy" x="0" y="0" z="7" spawntime="60" direction="2" />
 	</monster>
 	<monster centerx="31777" centery="33252" centerz="7" radius="1">
-		<monster name="Icecold Book" x="0" y="0" z="7" spawntime="60" direction="2" />
+		<monster name="Medium" x="0" y="0" z="7" spawntime="60" direction="2" />
 	</monster>
 	<monster centerx="31780" centery="33252" centerz="7" radius="1">
-		<monster name="Infernal Demon" x="0" y="0" z="7" spawntime="60" direction="2" />
+		<monster name="Hard" x="0" y="0" z="7" spawntime="60" direction="2" />
 	</monster>
 	<monster centerx="31616" centery="33254" centerz="7" radius="1">
 		<monster name="Spiky Carnivor" x="0" y="0" z="7" spawntime="60" direction="1" />
