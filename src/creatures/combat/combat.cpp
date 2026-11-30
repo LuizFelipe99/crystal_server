@@ -218,6 +218,16 @@ static void applyCripplingStanceAura(const std::shared_ptr<Player> &attackerPlay
 	}
 }
 
+static void clearStoredCombatDamage(const std::vector<std::shared_ptr<Creature>> &affectedTargets) {
+	for (const auto &affectedCreature : affectedTargets) {
+		if (!affectedCreature) {
+			continue;
+		}
+
+		affectedCreature->setCombatDamage(CombatDamage());
+	}
+}
+
 CombatDamage Combat::getCombatDamage(const std::shared_ptr<Creature> &creature, const std::shared_ptr<Creature> &target) const {
 	CombatDamage damage;
 	damage.origin = params.origin;
@@ -1693,6 +1703,7 @@ void Combat::CombatFunc(const std::shared_ptr<Creature> &caster, const Position 
 		combatTileEffects(spectators.data(), caster, tile, params);
 	}
 
+	clearStoredCombatDamage(affectedTargets);
 	postCombatEffects(caster, origin, toPos, params);
 }
 
@@ -1717,6 +1728,7 @@ void Combat::doCombatHealth(const std::shared_ptr<Creature> &caster, const std::
 	std::vector<std::shared_ptr<Creature>> affectedTargets;
 	affectedTargets.push_back(target);
 	applyExtensions(caster, affectedTargets, damage, params);
+	clearStoredCombatDamage(affectedTargets);
 
 	if (canCombat) {
 		if (target && caster && params.distanceEffect != CONST_ANI_NONE) {
@@ -1756,6 +1768,7 @@ void Combat::doCombatMana(const std::shared_ptr<Creature> &caster, const std::sh
 	std::vector<std::shared_ptr<Creature>> affectedTargets;
 	affectedTargets.push_back(target);
 	applyExtensions(caster, affectedTargets, damage, params);
+	clearStoredCombatDamage(affectedTargets);
 
 	if (canCombat) {
 		if (caster && target && params.distanceEffect != CONST_ANI_NONE) {
