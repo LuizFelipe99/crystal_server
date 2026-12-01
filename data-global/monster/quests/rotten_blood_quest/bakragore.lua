@@ -80,6 +80,7 @@ monster.voices = {
 }
 
 monster.loot = {
+	{ name = "gold token", chance = 100000, minCount = 1, maxCount = 4 },
 	{ id = 60057, chance = 30000 },
 	{ id = 60313, chance = 10000 },
 	{ name = "crystal coin", chance = 28938, maxCount = 209 },
