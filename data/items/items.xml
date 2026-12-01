@@ -88204,6 +88204,12 @@
 		<attribute key="weight" value="10" />
 	</item>
 
+	<item id="60145" article="a" name="portable imbuing shrine">
+		<attribute key="primarytype" value="valuables" />
+		<attribute key="description" value="Use it to open the imbuing dialog from anywhere." />
+		<attribute key="weight" value="500" />
+	</item>
+
 	 <!-- custom rings -->
 	<item id="60149" article="an" name="mage's ring">
 		<attribute key="primarytype" value="rings" />

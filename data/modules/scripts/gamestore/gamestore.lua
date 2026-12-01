@@ -4733,6 +4733,16 @@ GameStore.Categories = {
 				type = GameStore.OfferTypes.OFFER_TYPE_WEEKLYTASKEXPANSION,
 			},
 			{
+				icons = { "Imbuing_Shrine.png" },
+				name = "Portable Imbuing Shrine",
+				price = 500,
+				itemtype = 60145,
+				count = 1,
+				description = "<i>Carry your own imbuing shrine and enhance your equipment wherever you are, inside or outside protection zones!</i>\n\n{character}\n{storeinbox}\n{once}\n{useicon} use it to open the imbuing dialog",
+				type = GameStore.OfferTypes.OFFER_TYPE_ITEM_UNIQUE,
+				home = true
+			},
+			{
 				icons = { "Gold_Pouch.png" },
 				name = "Auto Seller",
 				price = 300,

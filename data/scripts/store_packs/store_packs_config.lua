@@ -83,6 +83,7 @@ StorePacksConfig = {
 				{ itemId = 63365, count = 1, name = "ironlord backpack" },
 				{ itemId = 60238, count = 20, name = "dust refiller" },
 				{ itemId = 60598, count = 6, name = "lasting exercise box" },
+				{ itemId = 60145, count = 1, name = "portable imbuing shrine" },
 			},
 		},
 	},
