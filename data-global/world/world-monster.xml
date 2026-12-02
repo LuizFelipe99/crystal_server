@@ -52628,18 +52628,18 @@
 		<monster name="The Lily of Night" x="5" y="5" z="7" spawntime="60" />
 	</monster>
 	<monster centerx="31631" centery="33952" centerz="7" radius="5">
-		<monster name="Amenef the Burning" x="-5" y="-5" z="7" spawntime="60" />
-		<monster name="Groam" x="5" y="-5" z="7" spawntime="60" />
-		<monster name="Arbaziloth" x="-5" y="-3" z="7" spawntime="60" />
-		<monster name="Hirintror" x="5" y="-3" z="7" spawntime="60" />
-		<monster name="Black Vixen" x="-5" y="-1" z="7" spawntime="60" />
-		<monster name="Irgix The Flimsy" x="5" y="-1" z="7" spawntime="60" />
-		<monster name="Bloodback" x="-5" y="1" z="7" spawntime="60" />
-		<monster name="Kroazur" x="5" y="1" z="7" spawntime="60" />
-		<monster name="Darkfang" x="-5" y="3" z="7" spawntime="60" />
-		<monster name="Lady Tenebris" x="5" y="3" z="7" spawntime="60" />
-		<monster name="Gnomevil" x="-5" y="5" z="7" spawntime="60" />
-		<monster name="Lisa" x="5" y="5" z="7" spawntime="60" />
+		<monster name="Groam" x="-5" y="-5" z="7" spawntime="60" direction="1" />
+		<monster name="Amenef the Burning" x="5" y="-5" z="7" spawntime="60" direction="3" />
+		<monster name="Hirintror" x="-5" y="-3" z="7" spawntime="60" direction="1" />
+		<monster name="Arbaziloth" x="5" y="-3" z="7" spawntime="60" direction="3" />
+		<monster name="Irgix The Flimsy" x="-5" y="-1" z="7" spawntime="60" direction="1" />
+		<monster name="Black Vixen" x="5" y="-1" z="7" spawntime="60" direction="3" />
+		<monster name="Kroazur" x="-5" y="1" z="7" spawntime="60" direction="1" />
+		<monster name="Bloodback" x="5" y="1" z="7" spawntime="60" direction="3" />
+		<monster name="Lady Tenebris" x="-5" y="3" z="7" spawntime="60" direction="1" />
+		<monster name="Darkfang" x="5" y="3" z="7" spawntime="60" direction="3" />
+		<monster name="Lisa" x="-5" y="5" z="7" spawntime="60" direction="1" />
+		<monster name="Gnomevil" x="5" y="5" z="7" spawntime="60" direction="3" />
 	</monster>
 	<monster centerx="31643" centery="33952" centerz="7" radius="5">
 		<monster name="Chagorz" x="-5" y="-5" z="7" spawntime="90" direction="1" />
@@ -52652,7 +52652,7 @@
 		<monster name="Goshnar's Malice" x="5" y="1" z="7" spawntime="90" direction="3" />
 		<monster name="Bakragore" x="-5" y="3" z="7" spawntime="90" direction="1" />
 		<monster name="Goshnar's Spite" x="5" y="3" z="7" spawntime="90" direction="3" />
-		<monster name="Ahau" x="-5" y="5" z="7" spawntime="60" />
+		<monster name="Ahau" x="-5" y="5" z="7" spawntime="60" direction="1" />
 		<monster name="Goshnar's Megalomania Green" x="5" y="5" z="7" spawntime="90" direction="3" />
 	</monster>
 	<monster centerx="31704" centery="33954" centerz="7" radius="1">
