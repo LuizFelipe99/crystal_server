@@ -264,6 +264,7 @@ public:
 
 	void addThing(const std::shared_ptr<Thing> &thing) final;
 	void addThing(int32_t index, const std::shared_ptr<Thing> &thing) final;
+	bool acceptsChosenSlot() const;
 	void addItemBack(const std::shared_ptr<Item> &item);
 
 	void updateThing(const std::shared_ptr<Thing> &thing, uint16_t itemId, uint32_t count) final;
@@ -304,6 +305,8 @@ public:
 	}
 
 protected:
+	void insertItemAtSlot(int32_t slot, const std::shared_ptr<Item> &item);
+
 	uint32_t m_maxItems {};
 	uint32_t maxSize {};
 	uint32_t totalWeight {};

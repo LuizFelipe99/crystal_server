@@ -733,13 +733,27 @@ void Container::addThing(int32_t index, const std::shared_ptr<Thing> &thing) {
 	}
 
 	item->setParent(getContainer());
-	itemlist.push_front(item);
+	insertItemAtSlot(index, item);
 	updateItemWeight(item->getWeight());
 
 	// send change to client
 	if (getParent() && (getParent() != VirtualCylinder::virtualCylinder)) {
 		onAddContainerItem(item);
 	}
+}
+
+bool Container::acceptsChosenSlot() const {
+	return !hasPagination() && getID() != ITEM_BROWSEFIELD;
+}
+
+void Container::insertItemAtSlot(int32_t slot, const std::shared_ptr<Item> &item) {
+	if (slot <= 0 || !acceptsChosenSlot()) {
+		itemlist.push_front(item);
+		return;
+	}
+
+	const auto insertPosition = std::min<size_t>(static_cast<size_t>(slot), itemlist.size());
+	itemlist.insert(itemlist.begin() + static_cast<std::ptrdiff_t>(insertPosition), item);
 }
 
 void Container::addItemBack(const std::shared_ptr<Item> &item) {

@@ -9111,6 +9111,11 @@ void Player::sendAddContainerItem(const std::shared_ptr<Container> &container, s
 			}
 		} else if (containerInfo.index >= container->capacity()) {
 			item = container->getItemByIndex(containerInfo.index - 1);
+		} else if (container->acceptsChosenSlot()) {
+			const int32_t itemSlot = container->getThingIndex(item);
+			if (itemSlot > 0) {
+				slot = static_cast<uint16_t>(itemSlot);
+			}
 		}
 		client->sendAddContainerItem(containerId, slot, item);
 	}
