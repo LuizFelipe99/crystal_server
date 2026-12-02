@@ -9,6 +9,9 @@ local requestThrottle = RequestThrottle.new(300)
 local taskDifficulties = taskConfig.taskDifficulties
 local configMonsterTasks = taskConfig.configMonsterTasks
 local taskTokenItemId = taskConfig.taskTokenItemId
+local dailyFinishedTasksLimit = taskConfig.dailyFinishedTasksLimit
+local dailyFinishedTasksCountStorage = 47100000
+local dailyFinishedTasksDayStorage = 47100001
 
 local function getCurrentDayKey()
 	return tonumber(os.date("%Y%m%d"))
@@ -52,9 +55,10 @@ local function buildTaskDefinitions()
 				nameOfTheTask = monsterConfig.displayName,
 				monsterNames = monsterConfig.monsterNames,
 				difficulty = difficultyKey,
-				killsRequired = scaleAmount(monsterConfig.baseKillsRequired, difficultyConfig.killsMultiplier),
+				killsRequired = monsterConfig.baseKillsRequired,
+				minimumLevel = difficultyConfig.minimumLevel,
 				rewards = {
-					expReward = scaleAmount(monsterConfig.baseRewards.expReward, difficultyConfig.rewardMultiplier),
+					levelReward = difficultyConfig.rewardLevels,
 					itemRewards = buildScaledItemRewards(monsterConfig.baseRewards.itemRewards, difficultyConfig.rewardMultiplier),
 					tokenReward = { chance = difficultyConfig.tokenChance or 0, count = difficultyConfig.tokenCount or 0 }
 				}
@@ -180,6 +184,25 @@ local function describeTaskFinished(receivedTokens)
 	return "Task finished. You received " .. receivedTokens .. "x task token!"
 end
 
+local function calculateExperienceForLevels(player, levelsToGain)
+	local currentLevel = player:getLevel()
+	return Game.getExperienceForLevel(currentLevel + levelsToGain) - Game.getExperienceForLevel(currentLevel)
+end
+
+local function countFinishedTasksToday(player)
+	if player:getStorageValue(dailyFinishedTasksDayStorage) ~= getCurrentDayKey() then
+		return 0
+	end
+
+	return math.max(0, player:getStorageValue(dailyFinishedTasksCountStorage))
+end
+
+local function registerFinishedTaskToday(player)
+	local finishedTasksToday = countFinishedTasksToday(player)
+	player:setStorageValue(dailyFinishedTasksDayStorage, getCurrentDayKey())
+	player:setStorageValue(dailyFinishedTasksCountStorage, finishedTasksToday + 1)
+end
+
 local function buildTokenRewardSnapshot(task)
 	local tokenReward = task.tokenReward
 	if not taskTokenItemId or not tokenReward or tokenReward.count <= 0 or tokenReward.chance <= 0 then
@@ -205,7 +228,9 @@ local function buildTaskSnapshot(player, task)
 		looktype = task.looktype,
 		monsterLooktypes = task.monsterLooktypes,
 		kills = task.kills,
-		exp = task.exp,
+		exp = calculateExperienceForLevels(player, task.levels),
+		levels = task.levels,
+		minimumLevel = task.minimumLevel,
 		itemRewards = task.itemRewards,
 		tokenReward = buildTokenRewardSnapshot(task),
 		onCooldownToday = isTaskOnCooldown(player, task)
@@ -249,7 +274,8 @@ TaskSystem = {
 				looktype = resolveTaskLooktype(taskDefinition.monsterNames),
 				monsterLooktypes = resolveGroupLooktypes(taskDefinition.monsterNames),
 				kills = taskDefinition.killsRequired,
-				exp = taskDefinition.rewards.expReward,
+				levels = taskDefinition.rewards.levelReward,
+				minimumLevel = taskDefinition.minimumLevel,
 				itemRewards = resolveItemRewards(taskDefinition.rewards.itemRewards),
 				tokenReward = taskDefinition.rewards.tokenReward
 			})
@@ -313,6 +339,13 @@ TaskSystem = {
 					if (isTaskOnCooldown(player, task)) then
 						return sendResponse(player, {
 							message = 'You already completed this task today. Try again tomorrow.',
+							color = 'red'
+						})
+					end
+
+					if (player:getLevel() < task.minimumLevel) then
+						return sendResponse(player, {
+							message = 'You need level ' .. task.minimumLevel .. ' to start this task.',
 							color = 'red'
 						})
 					end
@@ -382,9 +415,17 @@ TaskSystem = {
 						})
 					end
 
+					if (countFinishedTasksToday(player) >= dailyFinishedTasksLimit) then
+						return sendResponse(player, {
+							message = 'You already finished ' .. dailyFinishedTasksLimit .. ' tasks today. Come back tomorrow to turn this one in.',
+							color = 'red'
+						})
+					end
+
 					player:setStorageValue(TaskSystem.baseStorage + task.id, -1)
 					player:setStorageValue(taskCooldownBaseStorage + task.id, getCurrentDayKey())
-					player:addExperience(task.exp)
+					registerFinishedTaskToday(player)
+					player:addExperience(calculateExperienceForLevels(player, task.levels), true)
 
 					if task.itemRewards then
 						for _, item in ipairs(task.itemRewards) do
@@ -482,7 +523,9 @@ TaskSystem = {
 
 		local response = {
 			allTasks = allTasks,
-			playerTasks = playerTasks
+			playerTasks = playerTasks,
+			finishedTasksToday = countFinishedTasksToday(player),
+			dailyFinishedTasksLimit = dailyFinishedTasksLimit
 		}
 
 		return sendResponse(player, response)

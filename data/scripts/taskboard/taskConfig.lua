@@ -1,46 +1,93 @@
 local taskTokenItemId = 64465
 
+local dailyFinishedTasksLimit = 3
+
 local taskDifficulties = {
-	easy = { killsMultiplier = 1, rewardMultiplier = 1, tokenChance = 50, tokenCount = 1 },
-	medium = { killsMultiplier = 1, rewardMultiplier = 1, tokenChance = 85, tokenCount = 1 },
-	hard = { killsMultiplier = 6, rewardMultiplier = 6, tokenChance = 100, tokenCount = 2 }
+	easy = { rewardLevels = 2, minimumLevel = 0, rewardMultiplier = 1, tokenChance = 50, tokenCount = 1 },
+	medium = { rewardLevels = 5, minimumLevel = 200, rewardMultiplier = 1, tokenChance = 85, tokenCount = 1 },
+	hard = { rewardLevels = 8, minimumLevel = 500, rewardMultiplier = 6, tokenChance = 100, tokenCount = 2 }
 }
 
 local configMonsterTasks = {
 	{
-		id = 1,
-		displayName = "Rat",
-		monsterNames = { "Rat" },
+		id = 15,
+		displayName = "Minotaur",
+		monsterNames = { "Minotaur", "Minotaur Guard", "Minotaur Archer", "Minotaur Mage" },
 		difficulties = { "easy" },
-		baseKillsRequired = 50,
+		baseKillsRequired = 300,
 		baseRewards = {
-			expReward = 100000,
 			itemRewards = {
-				{ itemId = 3043, count = 2 }
+				{ itemId = 3043, count = 3 }
+			}
+		}
+	},
+	{
+		id = 14,
+		displayName = "Kongra",
+		monsterNames = { "Kongra", "Sibang", "Merlkin" },
+		difficulties = { "easy" },
+		baseKillsRequired = 300,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 5 }
+			}
+		}
+	},
+	{
+		id = 46,
+		displayName = "Orc Warrior",
+		monsterNames = { "Orc Warrior", "Orc Berserker", "Orc Leader", "Orc Shaman", "Orc Spearman", "Orc Warlord", "Orc" },
+		difficulties = { "easy" },
+		baseKillsRequired = 300,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 3 }
 			}
 		}
 	},
 	{
 		id = 18,
 		displayName = "Rotworm",
-		monsterNames = { "Rotworm" },
+		monsterNames = { "Rotworm", "Carrion Worm" },
 		difficulties = { "easy" },
-		baseKillsRequired = 50,
+		baseKillsRequired = 300,
 		baseRewards = {
-			expReward = 110000,
 			itemRewards = {
 				{ itemId = 3043, count = 2 }
 			}
 		}
 	},
 	{
-		id = 15,
-		displayName = "Minotaur",
-		monsterNames = { "Minotaur", "Minotaur Guard", "Minotaur Archer", "Minotaur Mage" },
+		id = 10,
+		displayName = "Ghoul",
+		monsterNames = { "Ghoul" },
 		difficulties = { "easy" },
-		baseKillsRequired = 100,
+		baseKillsRequired = 200,
 		baseRewards = {
-			expReward = 210000,
+			itemRewards = {
+				{ itemId = 3043, count = 3 }
+			}
+		}
+	},
+	{
+		id = 17,
+		displayName = "Nomad",
+		monsterNames = { "Nomad" },
+		difficulties = { "easy" },
+		baseKillsRequired = 200,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 5 }
+			}
+		}
+	},
+	{
+		id = 3,
+		displayName = "Cyclops",
+		monsterNames = { "Cyclops", "Cyclops Drone", "Cyclops Smith" },
+		difficulties = { "easy" },
+		baseKillsRequired = 300,
+		baseRewards = {
 			itemRewards = {
 				{ itemId = 3043, count = 3 }
 			}
@@ -53,74 +100,22 @@ local configMonsterTasks = {
 		difficulties = { "easy" },
 		baseKillsRequired = 300,
 		baseRewards = {
-			expReward = 580000,
 			itemRewards = {
 				{ itemId = 3043, count = 3 }
 			}
 		}
 	},
 	{
-		id = 10,
-		displayName = "Ghoul",
-		monsterNames = { "Ghoul" },
+		id = 6,
+		displayName = "Dragon",
+		monsterNames = { "Dragon", "Dragon Hatchling" },
 		difficulties = { "easy" },
-		baseKillsRequired = 50,
+		baseKillsRequired = 200,
 		baseRewards = {
-			expReward = 146400,
 			itemRewards = {
-				{ itemId = 3043, count = 3 }
-			}
-		}
-	},
-	{
-		id = 14,
-		displayName = "Kongra",
-		monsterNames = { "Kongra", "Sibang", "Merlkin" },
-		difficulties = { "easy" },
-		baseKillsRequired = 100,
-		baseRewards = {
-			expReward = 240000,
-			itemRewards = {
-				{ itemId = 3043, count = 5 }
-			}
-		}
-	},
-	{
-		id = 17,
-		displayName = "Nomad",
-		monsterNames = { "Nomad" },
-		difficulties = { "easy" },
-		baseKillsRequired = 50,
-		baseRewards = {
-			expReward = 177200,
-			itemRewards = {
-				{ itemId = 3043, count = 5 }
-			}
-		}
-	},
-	{
-		id = 2,
-		displayName = "Barbarian Headsplitter",
-		monsterNames = { "Barbarian Headsplitter", "Barbarian Skullhunter" },
-		difficulties = { "easy" },
-		baseKillsRequired = 300,
-		baseRewards = {
-			expReward = 510000,
-			itemRewards = {
-				{ itemId = 3043, count = 5 }
-			}
-		}
-	},
-	{
-		id = 3,
-		displayName = "Cyclops",
-		monsterNames = { "Cyclops" },
-		difficulties = { "easy" },
-		baseKillsRequired = 100,
-		baseRewards = {
-			expReward = 300000,
-			itemRewards = {
-				{ itemId = 3043, count = 3 }
+				{ itemId = 3043, count = 10 },
+				{ itemId = 3322, count = 3 },
+				{ itemId = 3416, count = 3 }
 			}
 		}
 	},
@@ -131,51 +126,32 @@ local configMonsterTasks = {
 		difficulties = { "easy" },
 		baseKillsRequired = 300,
 		baseRewards = {
-			expReward = 5300000,
 			itemRewards = {
 				{ itemId = 3043, count = 5 }
 			}
 		}
 	},
 	{
-		id = 5,
-		displayName = "Demon",
-		monsterNames = { "Demon" },
-		difficulties = { "medium" },
-		baseKillsRequired = 666,
-		baseRewards = {
-			expReward = 80000000,
-			itemRewards = {
-				{ itemId = 3043, count = 50 },
-				{ itemId = 3388, count = 1 }
-			}
-		}
-	},
-	{
-		id = 6,
-		displayName = "Dragon",
-		monsterNames = { "Dragon", "Dragon Lord" },
+		id = 47,
+		displayName = "Dragon Lord",
+		monsterNames = { "Dragon Lord", "Dragon Lord Hatchling" },
 		difficulties = { "easy" },
-		baseKillsRequired = 400,
+		baseKillsRequired = 150,
 		baseRewards = {
-			expReward = 11000000,
 			itemRewards = {
-				{ itemId = 3043, count = 10 },
-				{ itemId = 3322, count = 3 },
-				{ itemId = 3416, count = 3 }
+				{ itemId = 3043, count = 10 }
 			}
 		}
 	},
 	{
-		id = 8,
-		displayName = "Frazzlemaw",
-		monsterNames = { "Frazzlemaw", "Silencer" },
+		id = 2,
+		displayName = "Barbarian Headsplitter",
+		monsterNames = { "Barbarian Headsplitter", "Barbarian Skullhunter" },
 		difficulties = { "easy" },
 		baseKillsRequired = 300,
 		baseRewards = {
-			expReward = 27000000,
 			itemRewards = {
-				{ itemId = 3043, count = 10 }
+				{ itemId = 3043, count = 5 }
 			}
 		}
 	},
@@ -186,22 +162,8 @@ local configMonsterTasks = {
 		difficulties = { "easy" },
 		baseKillsRequired = 200,
 		baseRewards = {
-			expReward = 5700000,
 			itemRewards = {
 				{ itemId = 3043, count = 10 }
-			}
-		}
-	},
-	{
-		id = 11,
-		displayName = "Glooth Bandit",
-		monsterNames = { "Glooth Bandit", "Glooth Brigand" },
-		difficulties = { "easy" },
-		baseKillsRequired = 700,
-		baseRewards = {
-			expReward = 27000000,
-			itemRewards = {
-				{ itemId = 3043, count = 12 }
 			}
 		}
 	},
@@ -210,9 +172,8 @@ local configMonsterTasks = {
 		displayName = "Hero",
 		monsterNames = { "Hero", "Vicious Squire", "Renegade Knight", "Blood Priest", "Vile Grandmaster" },
 		difficulties = { "easy" },
-		baseKillsRequired = 500,
+		baseKillsRequired = 250,
 		baseRewards = {
-			expReward = 11000000,
 			itemRewards = {
 				{ itemId = 3043, count = 15 },
 				{ itemId = 3385, count = 1 },
@@ -222,13 +183,24 @@ local configMonsterTasks = {
 		}
 	},
 	{
+		id = 23,
+		displayName = "Wyrm",
+		monsterNames = { "Wyrm", "Elder Wyrm" },
+		difficulties = { "easy" },
+		baseKillsRequired = 250,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 10 }
+			}
+		}
+	},
+	{
 		id = 13,
 		displayName = "Hydra",
 		monsterNames = { "Hydra" },
 		difficulties = { "easy" },
-		baseKillsRequired = 650,
+		baseKillsRequired = 150,
 		baseRewards = {
-			expReward = 27000000,
 			itemRewards = {
 				{ itemId = 3043, count = 15 },
 				{ itemId = 3079, count = 1 }
@@ -236,15 +208,26 @@ local configMonsterTasks = {
 		}
 	},
 	{
-		id = 16,
-		displayName = "Nightmare",
-		monsterNames = { "Nightmare", "Nightmare Scion" },
+		id = 21,
+		displayName = "Stonerefiner",
+		monsterNames = { "Stonerefiner" },
 		difficulties = { "easy" },
-		baseKillsRequired = 600,
+		baseKillsRequired = 200,
 		baseRewards = {
-			expReward = 19000000,
 			itemRewards = {
-				{ itemId = 3043, count = 20 }
+				{ itemId = 3043, count = 15 }
+			}
+		}
+	},
+	{
+		id = 11,
+		displayName = "Glooth Bandit",
+		monsterNames = { "Glooth Bandit", "Glooth Brigand" },
+		difficulties = { "easy" },
+		baseKillsRequired = 300,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 12 }
 			}
 		}
 	},
@@ -255,35 +238,45 @@ local configMonsterTasks = {
 		difficulties = { "easy" },
 		baseKillsRequired = 300,
 		baseRewards = {
-			expReward = 556000,
 			itemRewards = {
 				{ itemId = 3043, count = 15 }
 			}
 		}
 	},
 	{
-		id = 20,
-		displayName = "Spiky Carnivor",
-		monsterNames = { "Spiky Carnivor", "Lumbering Carnivor", "Menacing Carnivor" },
+		id = 16,
+		displayName = "Nightmare",
+		monsterNames = { "Nightmare", "Nightmare Scion" },
 		difficulties = { "easy" },
-		baseKillsRequired = 300,
+		baseKillsRequired = 200,
 		baseRewards = {
-			expReward = 10000000,
 			itemRewards = {
 				{ itemId = 3043, count = 20 }
 			}
 		}
 	},
 	{
-		id = 21,
-		displayName = "Stonerefiner",
-		monsterNames = { "Stonerefiner" },
+		id = 8,
+		displayName = "Frazzlemaw",
+		monsterNames = { "Frazzlemaw", "Silencer" },
 		difficulties = { "easy" },
-		baseKillsRequired = 450,
+		baseKillsRequired = 200,
 		baseRewards = {
-			expReward = 4500000,
 			itemRewards = {
-				{ itemId = 3043, count = 15 }
+				{ itemId = 3043, count = 10 }
+			}
+		}
+	},
+	{
+		id = 5,
+		displayName = "Demon",
+		monsterNames = { "Demon" },
+		difficulties = { "easy" },
+		baseKillsRequired = 100,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 50 },
+				{ itemId = 3388, count = 1 }
 			}
 		}
 	},
@@ -292,35 +285,164 @@ local configMonsterTasks = {
 		displayName = "Werehyaena",
 		monsterNames = { "Werehyaena", "Werehyaena Shaman" },
 		difficulties = { "easy" },
-		baseKillsRequired = 800,
+		baseKillsRequired = 250,
 		baseRewards = {
-			expReward = 35000000,
 			itemRewards = {
 				{ itemId = 3043, count = 30 }
 			}
 		}
 	},
 	{
-		id = 23,
-		displayName = "Wyrm",
-		monsterNames = { "Wyrm", "Elder Wyrm" },
+		id = 20,
+		displayName = "Spiky Carnivor",
+		monsterNames = { "Spiky Carnivor", "Lumbering Carnivor" },
 		difficulties = { "easy" },
+		baseKillsRequired = 200,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 20 }
+			}
+		}
+	},
+	{
+		id = 48,
+		displayName = "Menacing Carnivor",
+		monsterNames = { "Menacing Carnivor" },
+		difficulties = { "easy" },
+		baseKillsRequired = 200,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 20 }
+			}
+		}
+	},
+	{
+		id = 49,
+		displayName = "Nightstalker",
+		monsterNames = { "Nightstalker" },
+		difficulties = { "easy" },
+		baseKillsRequired = 200,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 15 }
+			}
+		}
+	},
+	{
+		id = 33,
+		displayName = "Girtablilu Warrior",
+		monsterNames = { "Girtablilu Warrior", "Venerable Girtablilu" },
+		difficulties = { "medium" },
+		baseKillsRequired = 500,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 30 }
+			}
+		}
+	},
+	{
+		id = 30,
+		displayName = "Burning Book",
+		monsterNames = { "Burning Book" },
+		difficulties = { "medium" },
 		baseKillsRequired = 400,
 		baseRewards = {
-			expReward = 16000000,
 			itemRewards = {
-				{ itemId = 3043, count = 10 }
+				{ itemId = 3043, count = 40 }
+			}
+		}
+	},
+	{
+		id = 32,
+		displayName = "Crazed Winter Rearguard",
+		monsterNames = { "Crazed Winter Rearguard", "Crazed Winter Vanguard" },
+		difficulties = { "medium" },
+		baseKillsRequired = 500,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 50 }
+			}
+		}
+	},
+	{
+		id = 50,
+		displayName = "Energetic Book",
+		monsterNames = { "Energetic Book" },
+		difficulties = { "medium" },
+		baseKillsRequired = 400,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 40 }
+			}
+		}
+	},
+	{
+		id = 31,
+		displayName = "Crazed Summer Vanguard",
+		monsterNames = { "Crazed Summer Vanguard", "Crazed Summer Rearguard" },
+		difficulties = { "medium" },
+		baseKillsRequired = 500,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 50 }
+			}
+		}
+	},
+	{
+		id = 51,
+		displayName = "Icecold Book",
+		monsterNames = { "Icecold Book" },
+		difficulties = { "medium" },
+		baseKillsRequired = 400,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 40 }
+			}
+		}
+	},
+	{
+		id = 52,
+		displayName = "Guzzlemaw",
+		monsterNames = { "Guzzlemaw" },
+		difficulties = { "medium" },
+		baseKillsRequired = 500,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 40 }
+			}
+		}
+	},
+	{
+		id = 53,
+		displayName = "Cursed Book",
+		monsterNames = { "Cursed Book" },
+		difficulties = { "medium" },
+		baseKillsRequired = 400,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 40 }
 			}
 		}
 	},
 	{
 		id = 24,
-		displayName = "Asura",
-		monsterNames = { "Dawnfire Asura", "Midnight Asura", "Hellspawn" },
+		displayName = "Dawnfire Asura",
+		monsterNames = { "Dawnfire Asura", "Midnight Asura" },
 		difficulties = { "medium" },
-		baseKillsRequired = 900,
+		baseKillsRequired = 600,
 		baseRewards = {
-			expReward = 64000000,
+			itemRewards = {
+				{ itemId = 3043, count = 50 }
+			}
+		}
+	},
+	{
+		id = 54,
+		displayName = "Priestess of the Wild Sun",
+		monsterNames = { "Priestess of the Wild Sun" },
+		difficulties = { "medium" },
+		baseKillsRequired = 500,
+		baseRewards = {
 			itemRewards = {
 				{ itemId = 3043, count = 50 }
 			}
@@ -328,40 +450,61 @@ local configMonsterTasks = {
 	},
 	{
 		id = 25,
-		displayName = "Falcon",
+		displayName = "Falcon Knight",
 		monsterNames = { "Falcon Knight", "Falcon Paladin" },
 		difficulties = { "medium" },
-		baseKillsRequired = 900,
+		baseKillsRequired = 600,
 		baseRewards = {
-			expReward = 110000000,
 			itemRewards = {
 				{ itemId = 3043, count = 50 }
+			}
+		}
+	},
+	{
+		id = 55,
+		displayName = "Lizard High Guard",
+		monsterNames = { "Lizard High Guard", "Lizard Legionnaire", "Lizard Dragon Priest" },
+		difficulties = { "medium" },
+		baseKillsRequired = 600,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 30 }
 			}
 		}
 	},
 	{
 		id = 26,
-		displayName = "Cobra",
-		monsterNames = { "Cobra Scout", "Cobra Assassin" },
+		displayName = "Cobra Scout",
+		monsterNames = { "Cobra Scout", "Cobra Assassin", "Cobra Vizier" },
 		difficulties = { "medium" },
-		baseKillsRequired = 900,
+		baseKillsRequired = 600,
 		baseRewards = {
-			expReward = 130000000,
 			itemRewards = {
 				{ itemId = 3043, count = 50 }
 			}
 		}
 	},
 	{
-		id = 27,
-		displayName = "Lion",
-		monsterNames = { "Lion Knight", "Lion Warlock" },
+		id = 29,
+		displayName = "Gorger Inferniarch",
+		monsterNames = { "Gorger Inferniarch", "Broodrider Inferniarch", "Sineater Inferniarch" },
 		difficulties = { "medium" },
-		baseKillsRequired = 600,
+		baseKillsRequired = 500,
 		baseRewards = {
-			expReward = 900000,
 			itemRewards = {
-				{ itemId = 3043, count = 25 }
+				{ itemId = 3043, count = 60 }
+			}
+		}
+	},
+	{
+		id = 56,
+		displayName = "Ancient Lion Knight",
+		monsterNames = { "Ancient Lion Knight" },
+		difficulties = { "medium" },
+		baseKillsRequired = 400,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 40 }
 			}
 		}
 	},
@@ -370,100 +513,284 @@ local configMonsterTasks = {
 		displayName = "Werelion",
 		monsterNames = { "Werelion", "White Lion", "Werelioness" },
 		difficulties = { "medium" },
-		baseKillsRequired = 1000,
+		baseKillsRequired = 600,
 		baseRewards = {
-			expReward = 45000000,
 			itemRewards = {
 				{ itemId = 3043, count = 60 }
 			}
 		}
 	},
 	{
-		id = 29,
-		displayName = "Inferniarch",
-		monsterNames = { "Gorger Inferniarch", "Broodrider Inferniarch", "Sineater Inferniarch" },
+		id = 57,
+		displayName = "True Dawnfire Asura",
+		monsterNames = { "True Dawnfire Asura", "True Midnight Asura", "True Frost Flower Asura" },
 		difficulties = { "medium" },
 		baseKillsRequired = 600,
 		baseRewards = {
-			expReward = 91000000,
 			itemRewards = {
 				{ itemId = 3043, count = 60 }
 			}
 		}
 	},
 	{
-		id = 30,
-		displayName = "Secret Library",
-		monsterNames = { "Burning Book", "Energetic Book", "Brain Squid", "Cursed Book", "Ink Blob", "Icecold Book", "Biting Book", "Knowledge Elemental", "Rage Squid", "Guardian of Tales" },
+		id = 58,
+		displayName = "Naga Warrior",
+		monsterNames = { "Naga Warrior", "Naga Archer" },
+		difficulties = { "medium" },
+		baseKillsRequired = 600,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 50 }
+			}
+		}
+	},
+	{
+		id = 59,
+		displayName = "Juggernaut",
+		monsterNames = { "Juggernaut" },
+		difficulties = { "medium" },
+		baseKillsRequired = 300,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 50 }
+			}
+		}
+	},
+	{
+		id = 60,
+		displayName = "Vexclaw",
+		monsterNames = { "Vexclaw", "Hellflayer", "Grimeleech" },
 		difficulties = { "medium" },
 		baseKillsRequired = 500,
 		baseRewards = {
-			expReward = 130000000,
+			itemRewards = {
+				{ itemId = 3043, count = 50 }
+			}
+		}
+	},
+	{
+		id = 61,
+		displayName = "Dark Torturer",
+		monsterNames = { "Dark Torturer" },
+		difficulties = { "medium" },
+		baseKillsRequired = 400,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 50 }
+			}
+		}
+	},
+	{
+		id = 62,
+		displayName = "Weretiger",
+		monsterNames = { "Weretiger", "White Weretiger" },
+		difficulties = { "medium" },
+		baseKillsRequired = 500,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 50 }
+			}
+		}
+	},
+	{
+		id = 63,
+		displayName = "Diremaw",
+		monsterNames = { "Diremaw" },
+		difficulties = { "medium" },
+		baseKillsRequired = 500,
+		baseRewards = {
 			itemRewards = {
 				{ itemId = 3043, count = 40 }
 			}
 		}
 	},
 	{
-		id = 31,
-		displayName = "Crazed Summer",
-		monsterNames = { "Crazed Summer Vanguard", "Crazed Summer Rearguard" },
+		id = 64,
+		displayName = "Sphinx",
+		monsterNames = { "Sphinx" },
+		difficulties = { "medium" },
+		baseKillsRequired = 400,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 40 }
+			}
+		}
+	},
+	{
+		id = 65,
+		displayName = "Crypt Construct",
+		monsterNames = { "Crypt Construct" },
+		difficulties = { "medium" },
+		baseKillsRequired = 400,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 40 }
+			}
+		}
+	},
+	{
+		id = 66,
+		displayName = "Crypt Fiend",
+		monsterNames = { "Crypt Fiend" },
+		difficulties = { "medium" },
+		baseKillsRequired = 400,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 40 }
+			}
+		}
+	},
+	{
+		id = 67,
+		displayName = "Juvenile Bashmu",
+		monsterNames = { "Juvenile Bashmu", "Bashmu" },
 		difficulties = { "medium" },
 		baseKillsRequired = 600,
 		baseRewards = {
-			expReward = 58000000,
+			itemRewards = {
+				{ itemId = 3043, count = 40 }
+			}
+		}
+	},
+	{
+		id = 68,
+		displayName = "Young Goanna",
+		monsterNames = { "Young Goanna", "Adult Goanna" },
+		difficulties = { "medium" },
+		baseKillsRequired = 600,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 40 }
+			}
+		}
+	},
+	{
+		id = 69,
+		displayName = "Candy Floss Elemental",
+		monsterNames = { "Candy Floss Elemental" },
+		difficulties = { "medium" },
+		baseKillsRequired = 500,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 40 }
+			}
+		}
+	},
+	{
+		id = 70,
+		displayName = "Hulking Carnisylvan",
+		monsterNames = { "Hulking Carnisylvan", "Dark Carnisylvan", "Poisonous Carnisylvan" },
+		difficulties = { "medium" },
+		baseKillsRequired = 600,
+		baseRewards = {
 			itemRewards = {
 				{ itemId = 3043, count = 50 }
 			}
 		}
 	},
 	{
-		id = 32,
-		displayName = "Crazed Winter",
-		monsterNames = { "Crazed Winter Rearguard", "Crazed Winter Vanguard" },
+		id = 71,
+		displayName = "Mega Dragon",
+		monsterNames = { "Mega Dragon" },
 		difficulties = { "medium" },
-		baseKillsRequired = 600,
+		baseKillsRequired = 300,
 		baseRewards = {
-			expReward = 61000000,
 			itemRewards = {
-				{ itemId = 3043, count = 50 }
+				{ itemId = 3043, count = 60 }
 			}
 		}
 	},
 	{
-		id = 33,
-		displayName = "Girtablilu",
-		monsterNames = { "Girtablilu Warrior", "Venerable Girtablilu" },
+		id = 72,
+		displayName = "Iks Chuka",
+		monsterNames = { "Iks Chuka", "Iks Yapunac", "Iks Ahpututu" },
 		difficulties = { "medium" },
 		baseKillsRequired = 600,
 		baseRewards = {
-			expReward = 67000000,
+			itemRewards = {
+				{ itemId = 3043, count = 40 }
+			}
+		}
+	},
+	{
+		id = 43,
+		displayName = "Hideous Fungus",
+		monsterNames = { "Hideous Fungus", "Humongous Fungus" },
+		difficulties = { "hard" },
+		baseKillsRequired = 1200,
+		baseRewards = {
 			itemRewards = {
 				{ itemId = 3043, count = 30 }
 			}
 		}
 	},
 	{
-		id = 34,
-		displayName = "Emerald Tortoise",
-		monsterNames = { "Emerald Tortoise" },
+		id = 40,
+		displayName = "Many Faces",
+		monsterNames = { "Many Faces" },
 		difficulties = { "hard" },
-		baseKillsRequired = 250,
+		baseKillsRequired = 1000,
 		baseRewards = {
-			expReward = 61000000,
 			itemRewards = {
 				{ itemId = 3043, count = 50 }
 			}
 		}
 	},
 	{
-		id = 35,
-		displayName = "Noxious Ripptor",
-		monsterNames = { "Noxious Ripptor" },
+		id = 44,
+		displayName = "Magma Crawler",
+		monsterNames = { "Magma Crawler" },
 		difficulties = { "hard" },
-		baseKillsRequired = 250,
+		baseKillsRequired = 1200,
 		baseRewards = {
-			expReward = 66000000,
+			itemRewards = {
+				{ itemId = 3043, count = 30 }
+			}
+		}
+	},
+	{
+		id = 41,
+		displayName = "Cloak of Terror",
+		monsterNames = { "Cloak of Terror" },
+		difficulties = { "hard" },
+		baseKillsRequired = 1000,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 50 }
+			}
+		}
+	},
+	{
+		id = 45,
+		displayName = "Orewalker",
+		monsterNames = { "Orewalker" },
+		difficulties = { "hard" },
+		baseKillsRequired = 1200,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 30 }
+			}
+		}
+	},
+	{
+		id = 73,
+		displayName = "Blemished Spawn",
+		monsterNames = { "Blemished Spawn" },
+		difficulties = { "hard" },
+		baseKillsRequired = 1000,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 50 }
+			}
+		}
+	},
+	{
+		id = 74,
+		displayName = "Rotten Golem",
+		monsterNames = { "Rotten Golem" },
+		difficulties = { "hard" },
+		baseKillsRequired = 1000,
+		baseRewards = {
 			itemRewards = {
 				{ itemId = 3043, count = 50 }
 			}
@@ -474,35 +801,8 @@ local configMonsterTasks = {
 		displayName = "Sulphider",
 		monsterNames = { "Sulphider" },
 		difficulties = { "hard" },
-		baseKillsRequired = 250,
+		baseKillsRequired = 1000,
 		baseRewards = {
-			expReward = 67000000,
-			itemRewards = {
-				{ itemId = 3043, count = 50 }
-			}
-		}
-	},
-	{
-		id = 37,
-		displayName = "Darklight Source",
-		monsterNames = { "Darklight Source" },
-		difficulties = { "hard" },
-		baseKillsRequired = 250,
-		baseRewards = {
-			expReward = 110000000,
-			itemRewards = {
-				{ itemId = 3043, count = 50 }
-			}
-		}
-	},
-	{
-		id = 38,
-		displayName = "Rotten Man-Maggot",
-		monsterNames = { "Rotten Man-Maggot" },
-		difficulties = { "hard" },
-		baseKillsRequired = 250,
-		baseRewards = {
-			expReward = 110000000,
 			itemRewards = {
 				{ itemId = 3043, count = 50 }
 			}
@@ -513,89 +813,106 @@ local configMonsterTasks = {
 		displayName = "Bony Sea Devil",
 		monsterNames = { "Bony Sea Devil" },
 		difficulties = { "hard" },
-		baseKillsRequired = 250,
+		baseKillsRequired = 1000,
 		baseRewards = {
-			expReward = 97000000,
 			itemRewards = {
 				{ itemId = 3043, count = 50 }
 			}
 		}
 	},
 	{
-		id = 40,
-		displayName = "Many Faces",
-		monsterNames = { "Many Faces" },
+		id = 35,
+		displayName = "Noxious Ripptor",
+		monsterNames = { "Noxious Ripptor" },
 		difficulties = { "hard" },
-		baseKillsRequired = 250,
+		baseKillsRequired = 1000,
 		baseRewards = {
-			expReward = 94000000,
 			itemRewards = {
 				{ itemId = 3043, count = 50 }
 			}
 		}
 	},
 	{
-		id = 41,
-		displayName = "Cloak of Terror",
-		monsterNames = { "Cloak of Terror" },
+		id = 38,
+		displayName = "Rotten Man-Maggot",
+		monsterNames = { "Rotten Man-Maggot" },
 		difficulties = { "hard" },
-		baseKillsRequired = 250,
+		baseKillsRequired = 1000,
 		baseRewards = {
-			expReward = 98000000,
 			itemRewards = {
 				{ itemId = 3043, count = 50 }
 			}
 		}
 	},
 	{
-		id = 42,
-		displayName = "Brachiodemon",
-		monsterNames = { "Brachiodemon" },
+		id = 34,
+		displayName = "Emerald Tortoise",
+		monsterNames = { "Emerald Tortoise" },
 		difficulties = { "hard" },
-		baseKillsRequired = 250,
+		baseKillsRequired = 1000,
 		baseRewards = {
-			expReward = 79000000,
 			itemRewards = {
 				{ itemId = 3043, count = 50 }
 			}
 		}
 	},
 	{
-		id = 43,
-		displayName = "Hideous Fungus",
-		monsterNames = { "Hideous Fungus" },
+		id = 37,
+		displayName = "Darklight Source",
+		monsterNames = { "Darklight Source" },
 		difficulties = { "hard" },
-		baseKillsRequired = 500,
+		baseKillsRequired = 1000,
 		baseRewards = {
-			expReward = 37000000,
 			itemRewards = {
-				{ itemId = 3043, count = 30 }
+				{ itemId = 3043, count = 50 }
 			}
 		}
 	},
 	{
-		id = 44,
-		displayName = "Magma Crawler",
-		monsterNames = { "Magma Crawler" },
+		id = 75,
+		displayName = "Hulking Prehemoth",
+		monsterNames = { "Hulking Prehemoth" },
 		difficulties = { "hard" },
-		baseKillsRequired = 500,
+		baseKillsRequired = 800,
 		baseRewards = {
-			expReward = 39000000,
 			itemRewards = {
-				{ itemId = 3043, count = 30 }
+				{ itemId = 3043, count = 50 }
 			}
 		}
 	},
 	{
-		id = 45,
-		displayName = "Orewalker",
-		monsterNames = { "Orewalker" },
+		id = 76,
+		displayName = "Darklight Emitter",
+		monsterNames = { "Darklight Emitter" },
 		difficulties = { "hard" },
-		baseKillsRequired = 500,
+		baseKillsRequired = 1000,
 		baseRewards = {
-			expReward = 59000000,
 			itemRewards = {
-				{ itemId = 3043, count = 30 }
+				{ itemId = 3043, count = 50 }
+			}
+		}
+	},
+	{
+		id = 77,
+		displayName = "Brinebrute Inferniarch",
+		monsterNames = { "Brinebrute Inferniarch" },
+		difficulties = { "hard" },
+		baseKillsRequired = 800,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 50 }
+			}
+		}
+	},
+	{
+		id = 78,
+		displayName = "Bloated Man-Maggot",
+		monsterNames = { "Bloated Man-Maggot" },
+		difficulties = { "hard" },
+		baseKillsRequired = 1000,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 50 }
 			}
 		}
 	}
@@ -603,6 +920,7 @@ local configMonsterTasks = {
 
 return {
 	taskTokenItemId = taskTokenItemId,
+	dailyFinishedTasksLimit = dailyFinishedTasksLimit,
 	taskDifficulties = taskDifficulties,
 	configMonsterTasks = configMonsterTasks
 }
