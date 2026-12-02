@@ -6560,7 +6560,7 @@ void ProtocolGame::sendOpenForge() {
 		return hasWildcardAtTier(tier);
 	};
 
-	uint8_t fusionTotalItemsCount = 0;
+	uint16_t fusionTotalItemsCount = 0;
 	for (const auto &[itemId, tierAndCountMap] : fusionItemsMap) {
 		for (const auto &[itemTier, itemCount] : tierAndCountMap) {
 			if (isFusionCandidate(itemId, itemTier, itemCount)) {
@@ -6630,10 +6630,15 @@ void ProtocolGame::sendOpenForge() {
 	msg.add<uint16_t>(convergenceFusionCount);
 	msg.setBufferPosition(transferTotalCountPosition);
 
-	auto transferTotalCount = donorTierItemMap.size();
+	constexpr size_t maxTransferDonorEntries = std::numeric_limits<uint8_t>::max();
+	const auto transferTotalCount = static_cast<uint8_t>(std::min(donorTierItemMap.size(), maxTransferDonorEntries));
 	msg.addByte(transferTotalCount);
 	if (transferTotalCount > 0) {
+		size_t writtenTransferDonors = 0;
 		for (const auto &[itemId, tierAndCountMap] : donorTierItemMap) {
+			if (writtenTransferDonors++ >= transferTotalCount) {
+				break;
+			}
 			// Let's access the itemType to check the item's (donator of tier) classification level
 			// Must be the same as the item that will receive the tier
 			const ItemType &donorType = Item::items[itemId];
