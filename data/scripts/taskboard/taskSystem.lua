@@ -60,7 +60,8 @@ local function buildTaskDefinitions()
 				rewards = {
 					levelReward = difficultyConfig.rewardLevels,
 					itemRewards = buildScaledItemRewards(monsterConfig.baseRewards.itemRewards, difficultyConfig.rewardMultiplier),
-					tokenReward = { chance = difficultyConfig.tokenChance or 0, count = difficultyConfig.tokenCount or 0 }
+					tokenReward = { chance = difficultyConfig.tokenChance or 0, count = difficultyConfig.tokenCount or 0 },
+					bonusReward = monsterConfig.bonusReward
 				}
 			})
 		end
@@ -176,6 +177,24 @@ local function grantTaskToken(player, task)
 	return tokenReward.count
 end
 
+local function grantTaskBonusReward(player, task)
+	local bonusReward = task.bonusReward
+	if not bonusReward or not bonusReward.itemIds or #bonusReward.itemIds == 0 then
+		return
+	end
+
+	if math.random(1, 100) > bonusReward.chance then
+		return
+	end
+
+	local bonusItemId = bonusReward.itemIds[math.random(#bonusReward.itemIds)]
+	player:addItem(bonusItemId, 1)
+
+	local itemType = ItemType(bonusItemId)
+	local bonusItemName = itemType and itemType:getName() or "bonus item"
+	player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Lucky you! The task also rewarded you with a " .. bonusItemName .. "!")
+end
+
 local function describeTaskFinished(receivedTokens)
 	if receivedTokens == 0 then
 		return "Task finished."
@@ -277,7 +296,8 @@ TaskSystem = {
 				levels = taskDefinition.rewards.levelReward,
 				minimumLevel = taskDefinition.minimumLevel,
 				itemRewards = resolveItemRewards(taskDefinition.rewards.itemRewards),
-				tokenReward = taskDefinition.rewards.tokenReward
+				tokenReward = taskDefinition.rewards.tokenReward,
+				bonusReward = taskDefinition.rewards.bonusReward
 			})
 		end
 
@@ -433,6 +453,7 @@ TaskSystem = {
 						end
 					end
 					local receivedTokens = grantTaskToken(player, task)
+					grantTaskBonusReward(player, task)
 
 					sendResponse(player, {
 						message = describeTaskFinished(receivedTokens),

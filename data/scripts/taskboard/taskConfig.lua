@@ -8,6 +8,9 @@ local taskDifficulties = {
 	hard = { rewardLevels = 8, minimumLevel = 500, rewardMultiplier = 6, tokenChance = 100, tokenCount = 2 }
 }
 
+local primalBagBonusReward = { itemIds = { 39546 }, chance = 1 }
+local soulWarBagBonusReward = { itemIds = { 34109 }, chance = 1 }
+
 local configMonsterTasks = {
 	{
 		id = 15,
@@ -715,9 +718,9 @@ local configMonsterTasks = {
 	{
 		id = 43,
 		displayName = "Hideous Fungus",
-		monsterNames = { "Hideous Fungus", "Humongous Fungus" },
+		monsterNames = { "Hideous Fungus", "Stone Devourer", "Humongous Fungus", "Armadile" },
 		difficulties = { "hard" },
-		baseKillsRequired = 1200,
+		baseKillsRequired = 2000,
 		baseRewards = {
 			itemRewards = {
 				{ itemId = 3043, count = 30 }
@@ -727,9 +730,10 @@ local configMonsterTasks = {
 	{
 		id = 40,
 		displayName = "Many Faces",
-		monsterNames = { "Many Faces" },
+		monsterNames = { "Many Faces", "Mirror Image" },
 		difficulties = { "hard" },
-		baseKillsRequired = 1000,
+		baseKillsRequired = 3000,
+		bonusReward = soulWarBagBonusReward,
 		baseRewards = {
 			itemRewards = {
 				{ itemId = 3043, count = 50 }
@@ -739,9 +743,9 @@ local configMonsterTasks = {
 	{
 		id = 44,
 		displayName = "Magma Crawler",
-		monsterNames = { "Magma Crawler" },
+		monsterNames = { "Magma Crawler", "Lost Berserker", "Weeper", "Lava Golem" },
 		difficulties = { "hard" },
-		baseKillsRequired = 1200,
+		baseKillsRequired = 2000,
 		baseRewards = {
 			itemRewards = {
 				{ itemId = 3043, count = 30 }
@@ -751,9 +755,10 @@ local configMonsterTasks = {
 	{
 		id = 41,
 		displayName = "Cloak of Terror",
-		monsterNames = { "Cloak of Terror" },
+		monsterNames = { "Cloak of Terror", "Vibrant Phantom", "Courage Leech" },
 		difficulties = { "hard" },
-		baseKillsRequired = 1000,
+		baseKillsRequired = 3000,
+		bonusReward = soulWarBagBonusReward,
 		baseRewards = {
 			itemRewards = {
 				{ itemId = 3043, count = 50 }
@@ -763,9 +768,9 @@ local configMonsterTasks = {
 	{
 		id = 45,
 		displayName = "Orewalker",
-		monsterNames = { "Orewalker" },
+		monsterNames = { "Orewalker", "Ironblight", "Cliff Strider", "Lost Berserker" },
 		difficulties = { "hard" },
-		baseKillsRequired = 1200,
+		baseKillsRequired = 2000,
 		baseRewards = {
 			itemRewards = {
 				{ itemId = 3043, count = 30 }
@@ -775,9 +780,9 @@ local configMonsterTasks = {
 	{
 		id = 73,
 		displayName = "Blemished Spawn",
-		monsterNames = { "Blemished Spawn" },
+		monsterNames = { "Blemished Spawn", "Afflicted Strider", "Eyeless Devourer" },
 		difficulties = { "hard" },
-		baseKillsRequired = 1000,
+		baseKillsRequired = 2000,
 		baseRewards = {
 			itemRewards = {
 				{ itemId = 3043, count = 50 }
@@ -787,9 +792,23 @@ local configMonsterTasks = {
 	{
 		id = 74,
 		displayName = "Rotten Golem",
-		monsterNames = { "Rotten Golem" },
+		monsterNames = { "Rotten Golem", "Branchy Crawler", "Mould Phantom" },
 		difficulties = { "hard" },
-		baseKillsRequired = 1000,
+		baseKillsRequired = 3000,
+		bonusReward = soulWarBagBonusReward,
+		baseRewards = {
+			itemRewards = {
+				{ itemId = 3043, count = 50 }
+			}
+		}
+	},
+	{
+		id = 79,
+		displayName = "Brachiodemon",
+		monsterNames = { "Brachiodemon", "Infernal Demon", "Infernal Phantom" },
+		difficulties = { "hard" },
+		baseKillsRequired = 3000,
+		bonusReward = soulWarBagBonusReward,
 		baseRewards = {
 			itemRewards = {
 				{ itemId = 3043, count = 50 }
@@ -799,9 +818,10 @@ local configMonsterTasks = {
 	{
 		id = 36,
 		displayName = "Sulphider",
-		monsterNames = { "Sulphider" },
+		monsterNames = { "Sulphider", "Undertaker", "Sulphur Spouter", "Nighthunter" },
 		difficulties = { "hard" },
-		baseKillsRequired = 1000,
+		baseKillsRequired = 3000,
+		bonusReward = primalBagBonusReward,
 		baseRewards = {
 			itemRewards = {
 				{ itemId = 3043, count = 50 }
@@ -811,9 +831,10 @@ local configMonsterTasks = {
 	{
 		id = 39,
 		displayName = "Bony Sea Devil",
-		monsterNames = { "Bony Sea Devil" },
+		monsterNames = { "Bony Sea Devil", "Turbulent Elemental", "Capricious Phantom", "Hazardous Phantom" },
 		difficulties = { "hard" },
-		baseKillsRequired = 1000,
+		baseKillsRequired = 3000,
+		bonusReward = soulWarBagBonusReward,
 		baseRewards = {
 			itemRewards = {
 				{ itemId = 3043, count = 50 }
@@ -823,9 +844,10 @@ local configMonsterTasks = {
 	{
 		id = 35,
 		displayName = "Noxious Ripptor",
-		monsterNames = { "Noxious Ripptor" },
+		monsterNames = { "Noxious Ripptor", "Mercurial Menace", "Mantosaurus", "Shrieking Cry-Stal" },
 		difficulties = { "hard" },
-		baseKillsRequired = 1000,
+		baseKillsRequired = 3000,
+		bonusReward = primalBagBonusReward,
 		baseRewards = {
 			itemRewards = {
 				{ itemId = 3043, count = 50 }
@@ -835,9 +857,9 @@ local configMonsterTasks = {
 	{
 		id = 38,
 		displayName = "Rotten Man-Maggot",
-		monsterNames = { "Rotten Man-Maggot" },
+		monsterNames = { "Rotten Man-Maggot", "Oozing Carcass", "Sopping Carcass", "Meandering Mushroom" },
 		difficulties = { "hard" },
-		baseKillsRequired = 1000,
+		baseKillsRequired = 3000,
 		baseRewards = {
 			itemRewards = {
 				{ itemId = 3043, count = 50 }
@@ -847,9 +869,10 @@ local configMonsterTasks = {
 	{
 		id = 34,
 		displayName = "Emerald Tortoise",
-		monsterNames = { "Emerald Tortoise" },
+		monsterNames = { "Emerald Tortoise", "Gore Horn", "Hulking Prehemoth", "Gorerilla", "Sabretooth" },
 		difficulties = { "hard" },
-		baseKillsRequired = 1000,
+		baseKillsRequired = 3000,
+		bonusReward = primalBagBonusReward,
 		baseRewards = {
 			itemRewards = {
 				{ itemId = 3043, count = 50 }
@@ -859,9 +882,9 @@ local configMonsterTasks = {
 	{
 		id = 37,
 		displayName = "Darklight Source",
-		monsterNames = { "Darklight Source" },
+		monsterNames = { "Darklight Source", "Darklight Striker", "Darklight Matter", "Walking Pillar" },
 		difficulties = { "hard" },
-		baseKillsRequired = 1000,
+		baseKillsRequired = 3000,
 		baseRewards = {
 			itemRewards = {
 				{ itemId = 3043, count = 50 }
@@ -871,9 +894,10 @@ local configMonsterTasks = {
 	{
 		id = 75,
 		displayName = "Hulking Prehemoth",
-		monsterNames = { "Hulking Prehemoth" },
+		monsterNames = { "Hulking Prehemoth", "Gore Horn", "Emerald Tortoise", "Gorerilla", "Sabretooth" },
 		difficulties = { "hard" },
-		baseKillsRequired = 800,
+		baseKillsRequired = 3000,
+		bonusReward = primalBagBonusReward,
 		baseRewards = {
 			itemRewards = {
 				{ itemId = 3043, count = 50 }
@@ -883,9 +907,9 @@ local configMonsterTasks = {
 	{
 		id = 76,
 		displayName = "Darklight Emitter",
-		monsterNames = { "Darklight Emitter" },
+		monsterNames = { "Darklight Emitter", "Darklight Construct", "Wandering Pillar", "Converter" },
 		difficulties = { "hard" },
-		baseKillsRequired = 1000,
+		baseKillsRequired = 3000,
 		baseRewards = {
 			itemRewards = {
 				{ itemId = 3043, count = 50 }
@@ -907,9 +931,9 @@ local configMonsterTasks = {
 	{
 		id = 78,
 		displayName = "Bloated Man-Maggot",
-		monsterNames = { "Bloated Man-Maggot" },
+		monsterNames = { "Bloated Man-Maggot", "Mycobiontic Beetle", "Oozing Corpus" },
 		difficulties = { "hard" },
-		baseKillsRequired = 1000,
+		baseKillsRequired = 3000,
 		baseRewards = {
 			itemRewards = {
 				{ itemId = 3043, count = 50 }
