@@ -238,6 +238,27 @@ local function buildTokenRewardSnapshot(task)
 	}
 end
 
+local function buildBonusRewardsSnapshot(task)
+	local bonusReward = task.bonusReward
+	local bonusRewardsSnapshot = {}
+	if not bonusReward or not bonusReward.itemIds or bonusReward.chance <= 0 then
+		return bonusRewardsSnapshot
+	end
+
+	for _, bonusItemId in ipairs(bonusReward.itemIds) do
+		local itemType = ItemType(bonusItemId)
+		table.insert(bonusRewardsSnapshot, {
+			itemId = bonusItemId,
+			clientId = itemType and itemType.getClientId and itemType:getClientId() or bonusItemId,
+			name = itemType and itemType:getName() or "bonus item",
+			count = 1,
+			chance = bonusReward.chance
+		})
+	end
+
+	return bonusRewardsSnapshot
+end
+
 local function buildTaskSnapshot(player, task)
 	local snapshot = {
 		id = task.id,
@@ -252,6 +273,7 @@ local function buildTaskSnapshot(player, task)
 		minimumLevel = task.minimumLevel,
 		itemRewards = task.itemRewards,
 		tokenReward = buildTokenRewardSnapshot(task),
+		bonusRewards = buildBonusRewardsSnapshot(task),
 		onCooldownToday = isTaskOnCooldown(player, task)
 	}
 
