@@ -306,6 +306,76 @@ local function multiplyItems(items, quantity)
 	return multipliedItems
 end
 
+local function splitIntoStackAmounts(itemId, amount)
+	local itemType = ItemType(itemId)
+	local stackSize = itemType:isStackable() and math.max(1, itemType:getStackSize()) or 1
+	local stackAmounts = {}
+	local remainingAmount = amount
+	while remainingAmount > 0 do
+		local stackAmount = math.min(stackSize, remainingAmount)
+		stackAmounts[#stackAmounts + 1] = stackAmount
+		remainingAmount = remainingAmount - stackAmount
+	end
+	return stackAmounts
+end
+
+local function countRequiredSlots(items)
+	local requiredSlots = 0
+	for _, item in ipairs(items) do
+		requiredSlots = requiredSlots + #splitIntoStackAmounts(item.itemId, item.amount)
+	end
+	return requiredSlots
+end
+
+local function calculateTotalWeight(items)
+	local totalWeight = 0
+	for _, item in ipairs(items) do
+		totalWeight = totalWeight + ItemType(item.itemId):getWeight(item.amount)
+	end
+	return totalWeight
+end
+
+local function countFreeBackpackSlots(player)
+	local backpack = player:getSlotItem(CONST_SLOT_BACKPACK)
+	if not backpack or not backpack:isContainer() then
+		return nil
+	end
+	return backpack:getEmptySlots(true)
+end
+
+local function findDeliveryProblem(player, items)
+	local freeSlots = countFreeBackpackSlots(player)
+	if not freeSlots then
+		return "You need a backpack to receive the imbuement items."
+	end
+
+	local requiredSlots = countRequiredSlots(items)
+	if freeSlots < requiredSlots then
+		return string.format("You need %d free slots in your backpacks to receive these items, but you only have %d. Nothing was charged.", requiredSlots, freeSlots)
+	end
+
+	local totalWeight = calculateTotalWeight(items)
+	if player:getFreeCapacity() < totalWeight then
+		return string.format("You need %.2f oz of free capacity to carry these items. Nothing was charged.", totalWeight / 100)
+	end
+
+	return nil
+end
+
+local function deliverIntoBackpacks(player, items)
+	for _, item in ipairs(items) do
+		for _, stackAmount in ipairs(splitIntoStackAmounts(item.itemId, item.amount)) do
+			local deliveredItem = Game.createItem(item.itemId, stackAmount)
+			if player:addItemEx(deliveredItem, false) ~= RETURNVALUE_NOERROR then
+				local inbox = player:getInbox()
+				if inbox then
+					inbox:addItemEx(deliveredItem, INDEX_WHEREEVER, FLAG_NOLIMIT)
+				end
+			end
+		end
+	end
+end
+
 local function handlePurchase(player, kitName, tierLevel, requestedQuantity)
 	local kit = findKit(kitName)
 	if not kit then
@@ -322,6 +392,12 @@ local function handlePurchase(player, kitName, tierLevel, requestedQuantity)
 		return sendResult(player, false, "Invalid quantity.")
 	end
 
+	local purchasedItems = multiplyItems(tier.items, quantity)
+	local deliveryProblem = findDeliveryProblem(player, purchasedItems)
+	if deliveryProblem then
+		return sendResult(player, false, deliveryProblem)
+	end
+
 	local totalPrice = tier.price * quantity
 	if player:getMoney() + player:getBankBalance() < totalPrice then
 		return sendResult(player, false, string.format("You need %d gold to buy this.", totalPrice))
@@ -332,11 +408,8 @@ local function handlePurchase(player, kitName, tierLevel, requestedQuantity)
 	end
 
 	local kitDescription = string.format("%dx %s %s kit", quantity, TIER_NAMES[tier.level], kit.name)
-	if RewardBackpack.deliver(player, multiplyItems(tier.items, quantity)) then
-		return sendResult(player, true, string.format("You bought %s for %d gold.", kitDescription, totalPrice))
-	end
-
-	sendResult(player, true, string.format("You bought %s for %d gold. You had no room, so it was sent to your depot inbox.", kitDescription, totalPrice))
+	deliverIntoBackpacks(player, purchasedItems)
+	sendResult(player, true, string.format("You bought %s for %d gold.", kitDescription, totalPrice))
 end
 
 local function onExtendedOpcodeReceived(player, opcode, buffer)
