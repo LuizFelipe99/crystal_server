@@ -291,6 +291,7 @@ local function sendResponse(player, payload)
 end
 
 local previousTaskPlayers = TaskSystem and TaskSystem.players
+local previousTrackerPlayers = TaskSystem and TaskSystem.trackerPlayers
 
 TaskSystem = {
 	list = {},
@@ -299,6 +300,7 @@ TaskSystem = {
 	countForParty = true,
 	maxDist = 15,
 	players = previousTaskPlayers or {},
+	trackerPlayers = previousTrackerPlayers or {},
 	loadDatabase = function()
 		if (#TaskSystem.list > 0) then
 			return true
@@ -352,6 +354,11 @@ TaskSystem = {
 			TaskSystem.sendData(player)
 			TaskSystem.players[player.uid] = 1
 			return
+		end
+
+		if (data['action'] == 'tracker') then
+			TaskSystem.trackerPlayers[player.uid] = true
+			return TaskSystem.sendTrackerData(player)
 		end
 
 		if (data['action'] == 'hide') then
@@ -511,6 +518,8 @@ TaskSystem = {
 		if (TaskSystem.players[player.uid]) then
 			return TaskSystem.sendData(player)
 		end
+
+		return TaskSystem.sendTrackerData(player)
 	end,
 	progressTaskForKill = function(player, task, targetPosition)
 		local party = player:getParty()
@@ -571,7 +580,31 @@ TaskSystem = {
 			dailyFinishedTasksLimit = dailyFinishedTasksLimit
 		}
 
-		return sendResponse(player, response)
+		sendResponse(player, response)
+		return TaskSystem.sendTrackerData(player)
+	end,
+	sendTrackerData = function(player)
+		if not TaskSystem.trackerPlayers[player.uid] then
+			return true
+		end
+
+		local trackedTasks = {}
+
+		for _, task in ipairs(TaskSystem.list) do
+			local storedProgress = player:getStorageValue(TaskSystem.baseStorage + task.id)
+			if storedProgress > 0 then
+				table.insert(trackedTasks, {
+					id = task.id,
+					name = task.name,
+					difficulty = task.difficulty,
+					looktype = task.looktype,
+					kills = task.kills,
+					done = task.kills - (storedProgress - 1)
+				})
+			end
+		end
+
+		return sendResponse(player, { tracker = trackedTasks })
 	end
 }
 
