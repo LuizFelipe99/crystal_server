@@ -47,7 +47,7 @@ local function sendFailure(player, message)
 	sendToPlayer(player, { action = "failure", message = message })
 end
 
-local function bypassesCooldown(player)
+local function bypassesRestrictions(player)
 	return player:getAccountType() >= ACCOUNT_TYPE_GAMEMASTER
 end
 
@@ -104,7 +104,7 @@ local function bossCooldownSeconds(bossName)
 end
 
 local function remainingCooldownSeconds(player, bossName)
-	if bypassesCooldown(player) then
+	if bypassesRestrictions(player) then
 		return 0
 	end
 	local cooldownEndsAt = tonumber(player:getBossCooldown(bossName)) or 0
@@ -137,15 +137,25 @@ local function collectGroup(player, difficulty)
 	return group
 end
 
-local function describeCooldownBlocks(group, bossName)
-	local cooldownBlocks = {}
+local function findMissingRequiredBosses(player, bossName)
+	if bossName:lower() ~= "bakragore" or not RottenBloodBakragoreRequirement or bypassesRestrictions(player) then
+		return {}
+	end
+	return RottenBloodBakragoreRequirement.getMissingBosses(player)
+end
+
+local function describeBossBlocks(group, bossName)
+	local bossBlocks = {}
 	for _, member in ipairs(group) do
+		local missingBosses = findMissingRequiredBosses(member, bossName)
 		local remainingSeconds = remainingCooldownSeconds(member, bossName)
-		if remainingSeconds > 0 then
-			cooldownBlocks[#cooldownBlocks + 1] = { name = member:getName(), seconds = remainingSeconds }
+		if #missingBosses > 0 then
+			bossBlocks[#bossBlocks + 1] = { name = member:getName(), missing = missingBosses }
+		elseif remainingSeconds > 0 then
+			bossBlocks[#bossBlocks + 1] = { name = member:getName(), seconds = remainingSeconds }
 		end
 	end
-	return cooldownBlocks
+	return bossBlocks
 end
 
 local function describeBossOutfit(bossName)
@@ -180,12 +190,14 @@ local function sendBossList(player, difficulty)
 	local group = collectGroup(player, difficulty)
 	local bosses = {}
 	for _, bossName in ipairs(difficulty.bosses) do
-		if MonsterType(bossName) then
+		local monsterType = MonsterType(bossName)
+		if monsterType then
 			bosses[#bosses + 1] = {
 				name = bossName,
+				displayName = monsterType:name(),
 				outfit = describeBossOutfit(bossName),
 				cooldownSeconds = bossCooldownSeconds(bossName),
-				blockedBy = describeCooldownBlocks(group, bossName),
+				blockedBy = describeBossBlocks(group, bossName),
 			}
 		end
 	end
@@ -306,7 +318,7 @@ local function spawnWaveBoss(round, arena, bossName, spawnSlot)
 	local monster = Game.createMonster(bossName, spawnPosition, true, true)
 	if not monster then
 		logger.warn("[BossArena] Could not spawn {} in arena {}", bossName, arena.id)
-		return false
+		return nil
 	end
 
 	monster:registerEvent("BossArenaBossDeath")
@@ -314,7 +326,7 @@ local function spawnWaveBoss(round, arena, bossName, spawnSlot)
 	arenaIdByMonsterId[monster:getId()] = arena.id
 	spawnPosition:sendMagicEffect(CONST_ME_TELEPORT)
 	applyBossCooldown(arena, bossName)
-	return true
+	return monster
 end
 
 spawnNextWave = function(arenaId, roundToken)
@@ -327,8 +339,9 @@ spawnNextWave = function(arenaId, roundToken)
 	local wave = takeNextWave(round)
 	local spawnedNames = {}
 	for spawnSlot, bossName in ipairs(wave) do
-		if spawnWaveBoss(round, arena, bossName, spawnSlot) then
-			spawnedNames[#spawnedNames + 1] = bossName
+		local monster = spawnWaveBoss(round, arena, bossName, spawnSlot)
+		if monster then
+			spawnedNames[#spawnedNames + 1] = monster:getName()
 		end
 	end
 
@@ -389,6 +402,13 @@ local function startRound(arena, difficulty, group, bossQueue)
 	addEvent(watchRound, ROUND_WATCH_INTERVAL_MS, arena.id, round.token)
 end
 
+local function shuffleInPlace(values)
+	for currentIndex = #values, 2, -1 do
+		local swapIndex = math.random(currentIndex)
+		values[currentIndex], values[swapIndex] = values[swapIndex], values[currentIndex]
+	end
+end
+
 local function indexBossesByName(difficulty)
 	local bossIndexByName = {}
 	for bossIndex, bossName in ipairs(difficulty.bosses) do
@@ -419,19 +439,23 @@ local function resolveBossQueue(player, difficulty, requestedBosses)
 	end
 
 	if not player:isVip() then
-		table.sort(bossQueue, function(firstBoss, secondBoss)
-			return bossIndexByName[firstBoss] < bossIndexByName[secondBoss]
-		end)
+		shuffleInPlace(bossQueue)
 	end
 	return bossQueue
 end
 
-local function findCooldownConflict(group, bossQueue)
+local function describeBlockConflict(block, bossName)
+	if block.missing then
+		return string.format("%s still needs to defeat %s to face %s.", block.name, table.concat(block.missing, ", "), bossName)
+	end
+	return string.format("%s has to wait %s to face %s again.", block.name, Game.getTimeInWords(block.seconds), bossName)
+end
+
+local function findBossConflict(group, bossQueue)
 	for _, bossName in ipairs(bossQueue) do
-		local cooldownBlocks = describeCooldownBlocks(group, bossName)
-		if #cooldownBlocks > 0 then
-			local block = cooldownBlocks[1]
-			return string.format("%s has to wait %s to face %s again.", block.name, Game.getTimeInWords(block.seconds), bossName)
+		local bossBlocks = describeBossBlocks(group, bossName)
+		if #bossBlocks > 0 then
+			return describeBlockConflict(bossBlocks[1], bossName)
 		end
 	end
 	return nil
@@ -465,9 +489,9 @@ local function handleStart(player, requestedBosses)
 	end
 
 	local group = collectGroup(player, difficulty)
-	local cooldownConflict = findCooldownConflict(group, bossQueue)
-	if cooldownConflict then
-		sendFailure(player, cooldownConflict)
+	local bossConflict = findBossConflict(group, bossQueue)
+	if bossConflict then
+		sendFailure(player, bossConflict)
 		sendBossList(player, difficulty)
 		return
 	end
