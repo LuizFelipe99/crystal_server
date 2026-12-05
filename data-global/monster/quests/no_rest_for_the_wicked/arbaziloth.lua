@@ -316,38 +316,5 @@ local function createItemInRandomPosition(itemId, fromPos, toPos)
 	return false
 end
 
-mType.onThink = function(monster, interval)
-	if countDemonsInArea(areaTopLeft, areaBottomRight) < 2 then
-		showEffectsAndSummon(monster)
-	end
-	if Game.getStorageValue("globalArbazilothHeal") < 1 then
-		if monster:getHealth() > 295000 and monster:getHealth() < 300000 then
-			monster:registerEvent("ArbazilothImmunity")
-			createItemInRandomPosition(49362, fireSpawnTopLeft, fireSpawnBottomRight)
-			Game.setStorageValue("globalArbazilothFire", 1)
-		elseif monster:getHealth() > 220000 and monster:getHealth() < 225000 then
-			monster:registerEvent("ArbazilothImmunity")
-			monster:setOutfit({ lookType = 1800 })
-			createItemInRandomPosition(49362, fireSpawnTopLeft, fireSpawnBottomRight)
-			Game.setStorageValue("globalArbazilothFire", 1)
-		elseif monster:getHealth() > 145000 and monster:getHealth() < 150000 then
-			monster:registerEvent("ArbazilothImmunity")
-			monster:setOutfit({ lookType = 1801 })
-			createItemInRandomPosition(49362, fireSpawnTopLeft, fireSpawnBottomRight)
-			Game.setStorageValue("globalArbazilothFire", 1)
-		elseif monster:getHealth() > 70000 and monster:getHealth() < 75000 then
-			monster:registerEvent("ArbazilothImmunity")
-			monster:setOutfit({ lookType = 1802 })
-			createItemInRandomPosition(49362, fireSpawnTopLeft, fireSpawnBottomRight)
-			Game.setStorageValue("globalArbazilothFire", 1)
-		end
-	else
-	end
-	if countMonstersInArea(forgemasterAreaTopLeft, forgemasterAreaBottomRight, "The Forgemaster") then
-		if monster:getHealth() < 5000 then
-			healMaster(monster)
-			replaceMaster(monster)
-		end
-	end
-end
+mType.onThink = function(monster, interval) end
 mType:register(monster)
