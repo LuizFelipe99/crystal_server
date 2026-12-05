@@ -8,6 +8,9 @@ local ELEMENTAL_BUILD_DAMAGE_RATIO = ElementalBuildConfig.damageRatio
 local VALID_COMBAT_TYPES = ElementalBuildConfig.validCombatTypes
 local requestThrottle = RequestThrottle.new(300)
 local missionDetailThrottle = RequestThrottle.new(50)
+local itemSearchThrottle = RequestThrottle.new(150)
+local ITEM_SEARCH_MINIMUM_LENGTH = 2
+local ITEM_SEARCH_MAXIMUM_RESULTS = 20
 
 local function buildElementsPayload()
     local elementsPayload = {}
@@ -381,10 +384,39 @@ local function buildItemCatalog()
     return cachedItemCatalog
 end
 
-local function sendItemCatalog(player)
+local function catalogEntryMatches(catalogEntry, searchText)
+    if catalogEntry.name:lower():find(searchText, 1, true) then
+        return true
+    end
+
+    for _, source in ipairs(catalogEntry.sources) do
+        if source.name:lower():find(searchText, 1, true) then
+            return true
+        end
+    end
+    return false
+end
+
+local function sendItemSearchResults(player, rawQuery)
+    local query = tostring(rawQuery or "")
+    local searchText = query:lower():gsub("^%s+", ""):gsub("%s+$", "")
+    local matchingItems = {}
+
+    if #searchText >= ITEM_SEARCH_MINIMUM_LENGTH then
+        for _, catalogEntry in ipairs(buildItemCatalog()) do
+            if #matchingItems >= ITEM_SEARCH_MAXIMUM_RESULTS then
+                break
+            end
+            if catalogEntryMatches(catalogEntry, searchText) then
+                matchingItems[#matchingItems + 1] = catalogEntry
+            end
+        end
+    end
+
     player:sendExtendedOpcode(ELEMENTALBUILD_OPCODE, json.encode({
-        action = "itemCatalog",
-        items = buildItemCatalog(),
+        action = "itemSearch",
+        query = query,
+        items = matchingItems,
     }))
 end
 
@@ -582,9 +614,9 @@ elementalBuildEvent:onExtendedOpcode(function(player, opcode, buffer)
         return true
     end
 
-    if data.action == "itemCatalog" then
-        if not missionDetailThrottle:isThrottled(player) then
-            sendItemCatalog(player)
+    if data.action == "itemSearch" then
+        if not itemSearchThrottle:isThrottled(player) then
+            sendItemSearchResults(player, data.query)
         end
         return true
     end
