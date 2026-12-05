@@ -15,7 +15,6 @@ monster.outfit = {
 
 monster.events = {
 	"mazzinorDeath",
-	"mazzinorHealth",
 }
 
 monster.bosstiary = {
