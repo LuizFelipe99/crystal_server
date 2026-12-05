@@ -12950,6 +12950,12 @@
 	<monster centerx="31405" centery="33630" centerz="5" radius="1">
 		<monster name="Master Dragon" x="0" y="0" z="5" spawntime="60" />
 	</monster>
+	<monster centerx="31765" centery="34013" centerz="5" radius="1">
+		<monster name="Flame Dragon" x="0" y="0" z="5" spawntime="60" direction="3" />
+	</monster>
+	<monster centerx="31765" centery="34020" centerz="5" radius="1">
+		<monster name="Master Frazzlemaw" x="0" y="0" z="5" spawntime="60" direction="3" />
+	</monster>
 	<monster centerx="14044" centery="13923" centerz="6" radius="1">
 		<monster name="Green Djinn" x="0" y="0" z="6" spawntime="90" />
 	</monster>
@@ -52269,9 +52275,6 @@
 		<monster name="Flame Dragon" x="0" y="0" z="7" spawntime="60" />
 		<monster name="Master Dragon" x="1" y="1" z="7" spawntime="60" />
 	</monster>
-	<monster centerx="31300" centery="33606" centerz="7" radius="1">
-		<monster name="Master Frazzlemaw" x="0" y="0" z="7" spawntime="60" />
-	</monster>
 	<monster centerx="31320" centery="33606" centerz="7" radius="1">
 		<monster name="Master Frazzlemaw" x="0" y="0" z="7" spawntime="60" />
 		<monster name="Shock Head" x="0" y="1" z="7" spawntime="60" />
@@ -52301,6 +52304,9 @@
 	</monster>
 	<monster centerx="31258" centery="33607" centerz="7" radius="1">
 		<monster name="Shock Head" x="0" y="0" z="7" spawntime="60" />
+	</monster>
+	<monster centerx="31300" centery="33607" centerz="7" radius="1">
+		<monster name="Master Frazzlemaw" x="0" y="-1" z="7" spawntime="60" />
 	</monster>
 	<monster centerx="31409" centery="33607" centerz="7" radius="1">
 		<monster name="Flame Dragon" x="0" y="0" z="7" spawntime="60" />
