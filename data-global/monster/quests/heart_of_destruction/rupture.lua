@@ -58,8 +58,6 @@ monster.flags = {
 }
 
 monster.events = {
-	"RuptureResonance",
-	"RuptureHeal",
 	"HeartBossDeath",
 }
 
