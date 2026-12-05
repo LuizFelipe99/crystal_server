@@ -150,12 +150,15 @@ local function buildCurrentMissionId(player)
     return nil
 end
 
-local function countDeliveredMissionItems(itemsPayload)
+local function countDeliveredMissionItems(player, missionId, mission)
     local deliveredCount = 0
-    for _, item in ipairs(itemsPayload) do
-        if item.progress >= item.total then
+    for itemIndex, item in ipairs(mission.items) do
+        if getMissingAmount(player, missionId, itemIndex, item) == 0 then
             deliveredCount = deliveredCount + 1
         end
+    end
+    if playerTotalGold(player) >= missionGoldCost(missionId) then
+        deliveredCount = deliveredCount + 1
     end
     return deliveredCount
 end
@@ -173,8 +176,8 @@ local function buildMissionSummary(player, missionId, currentMissionId)
         isLocked  = not completed and not isCurrent,
     }
 
-    if isCurrent then
-        summary.deliveredCount = countDeliveredMissionItems(buildMissionItemsPayload(player, mission, missionId))
+    if not completed then
+        summary.deliveredCount = countDeliveredMissionItems(player, missionId, mission)
     end
     return summary
 end
@@ -537,19 +540,16 @@ local function handleInvest(player, pointsPayload)
     sendInvestResult(player, true)
 end
 
-local function findDeliverableMission(player, missionId)
+local function findOpenMission(player, missionId)
     local mission = ElementalBuildConfig.missions[missionId]
     if not mission or isMissionCompleted(player, missionId) then
-        return nil
-    end
-    if buildCurrentMissionId(player) ~= missionId then
         return nil
     end
     return mission
 end
 
 local function handleDeliverItems(player, missionId)
-    local mission = findDeliverableMission(player, missionId)
+    local mission = findOpenMission(player, missionId)
     if not mission then
         sendMissionResult(player, false, missionId)
         return
@@ -568,8 +568,15 @@ local function handleDeliverItems(player, missionId)
 end
 
 local function handleDeliver(player, missionId)
-    local mission = findDeliverableMission(player, missionId)
+    local mission = findOpenMission(player, missionId)
     if not mission then
+        sendMissionResult(player, false, missionId)
+        return
+    end
+
+    local currentMissionId = buildCurrentMissionId(player)
+    if currentMissionId ~= missionId then
+        player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You must complete mission " .. currentMissionId .. " first to claim this mission's points.")
         sendMissionResult(player, false, missionId)
         return
     end
