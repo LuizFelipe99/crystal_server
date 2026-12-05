@@ -1,0 +1,609 @@
+local json = dofile("data/libs/dkjson.lua")
+local arenaConfig = dofile("data/scripts/boss_arena/boss_arena_config.lua")
+
+local LEVER_SESSION_SECONDS = 120
+local ROUND_WATCH_INTERVAL_MS = 2000
+local LEVER_LEFT_ITEM_ID = 9110
+local LEVER_RIGHT_ITEM_ID = 9111
+
+local requestThrottle = RequestThrottle.new(500)
+local roundByArenaId = {}
+local arenaIdByMonsterId = {}
+local leverSessionByPlayerGuid = {}
+local nextRoundToken = 0
+
+local function findDifficulty(difficultyKey)
+	for _, difficulty in ipairs(arenaConfig.difficulties) do
+		if difficulty.key == difficultyKey then
+			return difficulty
+		end
+	end
+	return nil
+end
+
+local function findArena(arenaId)
+	for _, arena in ipairs(arenaConfig.arenas) do
+		if arena.id == arenaId then
+			return arena
+		end
+	end
+	return nil
+end
+
+local function offsetPosition(basePosition, offset)
+	return Position(basePosition.x + offset.x, basePosition.y + offset.y, basePosition.z)
+end
+
+local function isInsideArea(position, area)
+	return position:isInRange(area.from, area.to)
+end
+
+local function sendToPlayer(player, payload)
+	player:sendExtendedOpcode(arenaConfig.opcode, json.encode(payload))
+end
+
+local function sendFailure(player, message)
+	player:sendTextMessage(MESSAGE_EVENT_ADVANCE, message)
+	sendToPlayer(player, { action = "failure", message = message })
+end
+
+local function bypassesCooldown(player)
+	return player:getAccountType() >= ACCOUNT_TYPE_GAMEMASTER
+end
+
+local function getArenaCreatures(arena)
+	local rangeX = math.max(arena.center.x - arena.from.x, arena.to.x - arena.center.x)
+	local rangeY = math.max(arena.center.y - arena.from.y, arena.to.y - arena.center.y)
+	local creatures = {}
+	for _, spectator in ipairs(Game.getSpectators(arena.center, false, false, rangeX, rangeX, rangeY, rangeY)) do
+		if isInsideArea(spectator:getPosition(), arena) then
+			creatures[#creatures + 1] = spectator
+		end
+	end
+	return creatures
+end
+
+local function getArenaPlayers(arena)
+	local players = {}
+	for _, creature in ipairs(getArenaCreatures(arena)) do
+		local player = creature:getPlayer()
+		if player then
+			players[#players + 1] = player
+		end
+	end
+	return players
+end
+
+local function isArenaFree(arena)
+	return roundByArenaId[arena.id] == nil and #getArenaPlayers(arena) == 0
+end
+
+local function findFreeArena()
+	for _, arena in ipairs(arenaConfig.arenas) do
+		if isArenaFree(arena) then
+			return arena
+		end
+	end
+	return nil
+end
+
+local function buildArenaStatus()
+	local arenaStatus = {}
+	for _, arena in ipairs(arenaConfig.arenas) do
+		arenaStatus[#arenaStatus + 1] = { id = arena.id, occupied = not isArenaFree(arena) }
+	end
+	return arenaStatus
+end
+
+local function bossCooldownSeconds(bossName)
+	local bossLever = BossLever[bossName:lower()]
+	if type(bossLever) == "table" and bossLever.timeToFightAgain then
+		return bossLever.timeToFightAgain
+	end
+	return configManager.getNumber(configKeys.BOSS_DEFAULT_TIME_TO_FIGHT_AGAIN)
+end
+
+local function remainingCooldownSeconds(player, bossName)
+	if bypassesCooldown(player) then
+		return 0
+	end
+	local cooldownEndsAt = tonumber(player:getBossCooldown(bossName)) or 0
+	return math.max(0, cooldownEndsAt - os.time())
+end
+
+local function addUniquePlayer(group, candidate)
+	for _, member in ipairs(group) do
+		if member:getId() == candidate:getId() then
+			return
+		end
+	end
+	group[#group + 1] = candidate
+end
+
+local function collectGroup(player, difficulty)
+	local group = { player }
+	local party = player:getParty()
+	if not party then
+		return group
+	end
+
+	local partyPlayers = party:getMembers() or {}
+	partyPlayers[#partyPlayers + 1] = party:getLeader()
+	for _, partyPlayer in ipairs(partyPlayers) do
+		if partyPlayer and isInsideArea(partyPlayer:getPosition(), difficulty.room) then
+			addUniquePlayer(group, partyPlayer)
+		end
+	end
+	return group
+end
+
+local function describeCooldownBlocks(group, bossName)
+	local cooldownBlocks = {}
+	for _, member in ipairs(group) do
+		local remainingSeconds = remainingCooldownSeconds(member, bossName)
+		if remainingSeconds > 0 then
+			cooldownBlocks[#cooldownBlocks + 1] = { name = member:getName(), seconds = remainingSeconds }
+		end
+	end
+	return cooldownBlocks
+end
+
+local function describeBossOutfit(bossName)
+	local outfit = MonsterType(bossName):outfit()
+	return {
+		type = outfit.lookType,
+		auxType = outfit.lookTypeEx,
+		head = outfit.lookHead,
+		body = outfit.lookBody,
+		legs = outfit.lookLegs,
+		feet = outfit.lookFeet,
+		addons = outfit.lookAddons,
+	}
+end
+
+local function maxBossesFor(player)
+	if player:isVip() then
+		return arenaConfig.maxBossesPerRound.vip
+	end
+	return arenaConfig.maxBossesPerRound.free
+end
+
+local function collectGroupNames(group)
+	local groupNames = {}
+	for _, member in ipairs(group) do
+		groupNames[#groupNames + 1] = member:getName()
+	end
+	return groupNames
+end
+
+local function sendBossList(player, difficulty)
+	local group = collectGroup(player, difficulty)
+	local bosses = {}
+	for _, bossName in ipairs(difficulty.bosses) do
+		if MonsterType(bossName) then
+			bosses[#bosses + 1] = {
+				name = bossName,
+				outfit = describeBossOutfit(bossName),
+				cooldownSeconds = bossCooldownSeconds(bossName),
+				blockedBy = describeCooldownBlocks(group, bossName),
+			}
+		end
+	end
+
+	sendToPlayer(player, {
+		action = "open",
+		difficulty = difficulty.key,
+		title = difficulty.label,
+		isVip = player:isVip(),
+		maxSelection = maxBossesFor(player),
+		secondsPerBoss = arenaConfig.secondsPerBoss,
+		waveSize = arenaConfig.waveSize,
+		group = collectGroupNames(group),
+		arenas = buildArenaStatus(),
+		bosses = bosses,
+	})
+end
+
+local function sendRoundMessage(arena, message)
+	for _, player in ipairs(getArenaPlayers(arena)) do
+		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, message)
+	end
+end
+
+local function getActiveRound(arenaId, roundToken)
+	local round = roundByArenaId[arenaId]
+	if not round or round.token ~= roundToken then
+		return nil
+	end
+	return round
+end
+
+local function removeArenaMonsters(arena)
+	for _, creature in ipairs(getArenaCreatures(arena)) do
+		local monster = creature:getMonster()
+		if monster and not monster:getMaster() then
+			arenaIdByMonsterId[monster:getId()] = nil
+			monster:remove()
+		end
+	end
+end
+
+local function sendPlayerToExit(player, exitPosition)
+	player:teleportTo(exitPosition)
+	exitPosition:sendMagicEffect(CONST_ME_TELEPORT)
+end
+
+local function closeArena(arenaId, roundToken, closingMessage)
+	local round = getActiveRound(arenaId, roundToken)
+	if not round then
+		return
+	end
+
+	local arena = findArena(arenaId)
+	if closingMessage then
+		sendRoundMessage(arena, closingMessage)
+	end
+
+	removeArenaMonsters(arena)
+	for _, player in ipairs(getArenaPlayers(arena)) do
+		sendPlayerToExit(player, round.exit)
+	end
+	roundByArenaId[arenaId] = nil
+end
+
+local function applyBossCooldown(arena, bossName)
+	local cooldownEndsAt = os.time() + bossCooldownSeconds(bossName)
+	for _, player in ipairs(getArenaPlayers(arena)) do
+		player:setBossCooldown(bossName, cooldownEndsAt)
+	end
+end
+
+local function hasAliveBosses(round)
+	return next(round.aliveMonsterIds) ~= nil
+end
+
+local function hasPendingBosses(round)
+	return round.bossQueue[round.nextBossIndex] ~= nil
+end
+
+local function finishRound(arenaId, roundToken)
+	local round = getActiveRound(arenaId, roundToken)
+	if not round then
+		return
+	end
+
+	round.finished = true
+	sendRoundMessage(findArena(arenaId), string.format("All bosses defeated! You have %d seconds to collect the loot.", arenaConfig.secondsToCollectLoot))
+	addEvent(closeArena, arenaConfig.secondsToCollectLoot * 1000, arenaId, roundToken, "The boss arena is closing.")
+end
+
+local function takeNextWave(round)
+	local wave = {}
+	while #wave < arenaConfig.waveSize and hasPendingBosses(round) do
+		wave[#wave + 1] = round.bossQueue[round.nextBossIndex]
+		round.nextBossIndex = round.nextBossIndex + 1
+	end
+	return wave
+end
+
+local function onWaveTimeout(arenaId, roundToken, waveNumber)
+	local round = getActiveRound(arenaId, roundToken)
+	if not round or round.waveNumber ~= waveNumber or not hasAliveBosses(round) then
+		return
+	end
+
+	closeArena(arenaId, roundToken, "Time is up! The round has ended.")
+end
+
+local spawnNextWave
+
+local function scheduleNextWave(arenaId, roundToken, delaySeconds)
+	addEvent(spawnNextWave, delaySeconds * 1000, arenaId, roundToken)
+end
+
+local function spawnWaveBoss(round, arena, bossName, spawnSlot)
+	local spawnPosition = offsetPosition(arena.center, arenaConfig.bossSpawnOffsets[spawnSlot])
+	local monster = Game.createMonster(bossName, spawnPosition, true, true)
+	if not monster then
+		logger.warn("[BossArena] Could not spawn {} in arena {}", bossName, arena.id)
+		return false
+	end
+
+	monster:registerEvent("BossArenaBossDeath")
+	round.aliveMonsterIds[monster:getId()] = true
+	arenaIdByMonsterId[monster:getId()] = arena.id
+	spawnPosition:sendMagicEffect(CONST_ME_TELEPORT)
+	applyBossCooldown(arena, bossName)
+	return true
+end
+
+spawnNextWave = function(arenaId, roundToken)
+	local round = getActiveRound(arenaId, roundToken)
+	if not round or round.finished then
+		return
+	end
+
+	local arena = findArena(arenaId)
+	local wave = takeNextWave(round)
+	local spawnedNames = {}
+	for spawnSlot, bossName in ipairs(wave) do
+		if spawnWaveBoss(round, arena, bossName, spawnSlot) then
+			spawnedNames[#spawnedNames + 1] = bossName
+		end
+	end
+
+	if #spawnedNames == 0 then
+		if hasPendingBosses(round) then
+			scheduleNextWave(arenaId, roundToken, 1)
+			return
+		end
+		finishRound(arenaId, roundToken)
+		return
+	end
+
+	round.waveNumber = round.waveNumber + 1
+	local waveSeconds = arenaConfig.secondsPerBoss * #spawnedNames
+	sendRoundMessage(arena, string.format("Wave %d: %s. You have %s.", round.waveNumber, table.concat(spawnedNames, " and "), Game.getTimeInWords(waveSeconds)))
+	addEvent(onWaveTimeout, waveSeconds * 1000, arenaId, roundToken, round.waveNumber)
+end
+
+local function watchRound(arenaId, roundToken)
+	local round = getActiveRound(arenaId, roundToken)
+	if not round then
+		return
+	end
+
+	if #getArenaPlayers(findArena(arenaId)) == 0 then
+		closeArena(arenaId, roundToken)
+		return
+	end
+
+	addEvent(watchRound, ROUND_WATCH_INTERVAL_MS, arenaId, roundToken)
+end
+
+local function startRound(arena, difficulty, group, bossQueue)
+	nextRoundToken = nextRoundToken + 1
+	local round = {
+		token = nextRoundToken,
+		difficultyKey = difficulty.key,
+		exit = difficulty.exit,
+		bossQueue = bossQueue,
+		nextBossIndex = 1,
+		waveNumber = 0,
+		aliveMonsterIds = {},
+		participantGuids = {},
+		finished = false,
+	}
+	roundByArenaId[arena.id] = round
+
+	removeArenaMonsters(arena)
+	local entryPosition = offsetPosition(arena.center, arenaConfig.playerEntryOffset)
+	for _, member in ipairs(group) do
+		round.participantGuids[member:getGuid()] = true
+		member:teleportTo(entryPosition)
+	end
+	entryPosition:sendMagicEffect(CONST_ME_TELEPORT)
+
+	sendRoundMessage(arena, string.format("Arena %d is now occupied by your group. %d boss(es) are coming, %d at a time.", arena.id, #bossQueue, arenaConfig.waveSize))
+	scheduleNextWave(arena.id, round.token, arenaConfig.secondsBeforeFirstWave)
+	addEvent(watchRound, ROUND_WATCH_INTERVAL_MS, arena.id, round.token)
+end
+
+local function indexBossesByName(difficulty)
+	local bossIndexByName = {}
+	for bossIndex, bossName in ipairs(difficulty.bosses) do
+		bossIndexByName[bossName] = bossIndex
+	end
+	return bossIndexByName
+end
+
+local function resolveBossQueue(player, difficulty, requestedBosses)
+	if type(requestedBosses) ~= "table" or #requestedBosses == 0 then
+		return nil, "Select at least one boss."
+	end
+
+	local maxBosses = maxBossesFor(player)
+	if #requestedBosses > maxBosses then
+		return nil, string.format("You can select up to %d bosses per round.", maxBosses)
+	end
+
+	local bossIndexByName = indexBossesByName(difficulty)
+	local alreadySelected = {}
+	local bossQueue = {}
+	for _, bossName in ipairs(requestedBosses) do
+		if type(bossName) ~= "string" or not bossIndexByName[bossName] or alreadySelected[bossName] then
+			return nil, "Invalid boss selection."
+		end
+		alreadySelected[bossName] = true
+		bossQueue[#bossQueue + 1] = bossName
+	end
+
+	if not player:isVip() then
+		table.sort(bossQueue, function(firstBoss, secondBoss)
+			return bossIndexByName[firstBoss] < bossIndexByName[secondBoss]
+		end)
+	end
+	return bossQueue
+end
+
+local function findCooldownConflict(group, bossQueue)
+	for _, bossName in ipairs(bossQueue) do
+		local cooldownBlocks = describeCooldownBlocks(group, bossName)
+		if #cooldownBlocks > 0 then
+			local block = cooldownBlocks[1]
+			return string.format("%s has to wait %s to face %s again.", block.name, Game.getTimeInWords(block.seconds), bossName)
+		end
+	end
+	return nil
+end
+
+local function findActiveLeverSession(player)
+	local session = leverSessionByPlayerGuid[player:getGuid()]
+	if not session or session.expiresAt < os.time() then
+		return nil
+	end
+	return session
+end
+
+local function handleStart(player, requestedBosses)
+	local session = findActiveLeverSession(player)
+	if not session then
+		sendFailure(player, "Use the lever again to choose your bosses.")
+		return
+	end
+
+	local difficulty = findDifficulty(session.difficultyKey)
+	if not isInsideArea(player:getPosition(), difficulty.room) then
+		sendFailure(player, "You must be in the lever room to start the arena.")
+		return
+	end
+
+	local bossQueue, selectionError = resolveBossQueue(player, difficulty, requestedBosses)
+	if not bossQueue then
+		sendFailure(player, selectionError)
+		return
+	end
+
+	local group = collectGroup(player, difficulty)
+	local cooldownConflict = findCooldownConflict(group, bossQueue)
+	if cooldownConflict then
+		sendFailure(player, cooldownConflict)
+		sendBossList(player, difficulty)
+		return
+	end
+
+	local arena = findFreeArena()
+	if not arena then
+		sendFailure(player, "All boss arenas are occupied right now. Try again in a moment.")
+		sendBossList(player, difficulty)
+		return
+	end
+
+	leverSessionByPlayerGuid[player:getGuid()] = nil
+	sendToPlayer(player, { action = "started", arenaId = arena.id })
+	startRound(arena, difficulty, group, bossQueue)
+end
+
+local function toggleLeverItem(item)
+	if item:getId() == LEVER_LEFT_ITEM_ID then
+		item:transform(LEVER_RIGHT_ITEM_ID)
+		return
+	end
+	if item:getId() == LEVER_RIGHT_ITEM_ID then
+		item:transform(LEVER_LEFT_ITEM_ID)
+	end
+end
+
+local function registerLever(difficulty)
+	local leverAction = Action()
+	function leverAction.onUse(player, item, fromPosition, target, toPosition, isHotkey)
+		if not isInsideArea(player:getPosition(), difficulty.room) then
+			player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Stand inside the room to use this lever.")
+			return true
+		end
+
+		toggleLeverItem(item)
+		leverSessionByPlayerGuid[player:getGuid()] = { difficultyKey = difficulty.key, expiresAt = os.time() + LEVER_SESSION_SECONDS }
+		sendBossList(player, difficulty)
+		return true
+	end
+	leverAction:position(difficulty.lever)
+	leverAction:register()
+end
+
+for _, difficulty in ipairs(arenaConfig.difficulties) do
+	for _, bossName in ipairs(difficulty.bosses) do
+		if not MonsterType(bossName) then
+			logger.warn("[BossArena] Unknown boss {} in {} list", bossName, difficulty.key)
+		end
+	end
+	registerLever(difficulty)
+end
+
+local bossDeathEvent = CreatureEvent("BossArenaBossDeath")
+
+function bossDeathEvent.onDeath(creature)
+	local monsterId = creature:getId()
+	local arenaId = arenaIdByMonsterId[monsterId]
+	if not arenaId then
+		return true
+	end
+
+	arenaIdByMonsterId[monsterId] = nil
+	local round = roundByArenaId[arenaId]
+	if not round then
+		return true
+	end
+
+	round.aliveMonsterIds[monsterId] = nil
+	if hasAliveBosses(round) then
+		return true
+	end
+
+	if hasPendingBosses(round) then
+		sendRoundMessage(findArena(arenaId), string.format("Wave cleared! The next bosses arrive in %d seconds.", arenaConfig.secondsBetweenWaves))
+		scheduleNextWave(arenaId, round.token, arenaConfig.secondsBetweenWaves)
+		return true
+	end
+
+	finishRound(arenaId, round.token)
+	return true
+end
+
+bossDeathEvent:register()
+
+local opcodeEvent = CreatureEvent("BossArenaOpcode")
+opcodeEvent:type("extendedopcode")
+
+function opcodeEvent.onExtendedOpcode(player, opcode, buffer)
+	if opcode ~= arenaConfig.opcode then
+		return true
+	end
+
+	local data = json.decode(buffer)
+	if type(data) ~= "table" or requestThrottle:isThrottled(player) then
+		return true
+	end
+
+	if data.action == "start" then
+		handleStart(player, data.bosses)
+		return true
+	end
+
+	if data.action == "close" then
+		leverSessionByPlayerGuid[player:getGuid()] = nil
+	end
+	return true
+end
+
+opcodeEvent:register()
+
+local function findArenaAtPosition(position)
+	for _, arena in ipairs(arenaConfig.arenas) do
+		if isInsideArea(position, arena) then
+			return arena
+		end
+	end
+	return nil
+end
+
+local loginEvent = CreatureEvent("BossArenaLogin")
+
+function loginEvent.onLogin(player)
+	player:registerEvent("BossArenaOpcode")
+
+	local arena = findArenaAtPosition(player:getPosition())
+	if not arena then
+		return true
+	end
+
+	local round = roundByArenaId[arena.id]
+	if round and round.participantGuids[player:getGuid()] then
+		return true
+	end
+
+	player:teleportTo(player:getTown():getTemplePosition())
+	return true
+end
+
+loginEvent:register()
