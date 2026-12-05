@@ -59,7 +59,6 @@ monster.flags = {
 
 monster.events = {
 	"HeartBossDeath",
-	"EradicatorTransform",
 }
 
 monster.light = {
