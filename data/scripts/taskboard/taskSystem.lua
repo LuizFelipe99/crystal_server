@@ -238,6 +238,43 @@ local function buildTokenRewardSnapshot(task)
 	}
 end
 
+local function getMonsterKillsKv(player, taskId)
+	return player:kv():scoped("task-monster-kills"):scoped("task-" .. taskId)
+end
+
+local function buildMonsterKillsKey(monsterName)
+	return (monsterName:lower():gsub("[^%w]", "-"))
+end
+
+local function resetMonsterKills(player, task)
+	local monsterKillsKv = getMonsterKillsKv(player, task.id)
+	for _, monsterName in ipairs(task.monsterNames) do
+		monsterKillsKv:remove(buildMonsterKillsKey(monsterName))
+	end
+end
+
+local function registerMonsterKill(player, task, monsterName)
+	if not monsterName then
+		return
+	end
+
+	local monsterKillsKv = getMonsterKillsKv(player, task.id)
+	local monsterKey = buildMonsterKillsKey(monsterName)
+	monsterKillsKv:set(monsterKey, (monsterKillsKv:get(monsterKey) or 0) + 1)
+end
+
+local function buildMonsterKillsSnapshot(player, task)
+	local monsterKillsKv = getMonsterKillsKv(player, task.id)
+	local monsterKills = {}
+	for _, monsterName in ipairs(task.monsterNames) do
+		table.insert(monsterKills, {
+			name = monsterName,
+			kills = monsterKillsKv:get(buildMonsterKillsKey(monsterName)) or 0
+		})
+	end
+	return monsterKills
+end
+
 local function buildBonusRewardsSnapshot(task)
 	local bonusReward = task.bonusReward
 	local bonusRewardsSnapshot = {}
@@ -400,6 +437,7 @@ TaskSystem = {
 					end
 
 					player:setStorageValue(TaskSystem.baseStorage + task.id, task.kills + 1)
+					resetMonsterKills(player, task)
 					sendResponse(player, {
 						message = 'Task started.',
 						color = 'green'
@@ -428,6 +466,7 @@ TaskSystem = {
 					end
 
 					player:setStorageValue(TaskSystem.baseStorage + task.id, -1)
+					resetMonsterKills(player, task)
 					sendResponse(player, {
 						message = 'Task aborted.',
 						color = 'green'
@@ -472,6 +511,7 @@ TaskSystem = {
 					end
 
 					player:setStorageValue(TaskSystem.baseStorage + task.id, -1)
+					resetMonsterKills(player, task)
 					player:setStorageValue(taskCooldownBaseStorage + task.id, getCurrentDayKey())
 					registerFinishedTaskToday(player)
 					player:addExperience(calculateExperienceForLevels(player, task.levels), true)
@@ -499,7 +539,7 @@ TaskSystem = {
 			})
 		end
 	end,
-	killForPlayer = function(player, task)
+	killForPlayer = function(player, task, monsterName)
 		local left = player:getStorageValue(TaskSystem.baseStorage + task.id)
 
 		if (left == 1) then
@@ -514,6 +554,7 @@ TaskSystem = {
 		end
 
 		player:setStorageValue(TaskSystem.baseStorage + task.id, left - 1)
+		registerMonsterKill(player, task, monsterName)
 
 		if (TaskSystem.players[player.uid]) then
 			return TaskSystem.sendData(player)
@@ -521,11 +562,11 @@ TaskSystem = {
 
 		return TaskSystem.sendTrackerData(player)
 	end,
-	progressTaskForKill = function(player, task, targetPosition)
+	progressTaskForKill = function(player, task, targetPosition, monsterName)
 		local party = player:getParty()
 		if not TaskSystem.countForParty or not party then
 			if table.contains(TaskSystem.getPlayerTaskIds(player), task.id) then
-				TaskSystem.killForPlayer(player, task)
+				TaskSystem.killForPlayer(player, task, monsterName)
 			end
 			return
 		end
@@ -540,7 +581,7 @@ TaskSystem = {
 			local isInRange = partyPlayer == player or (partyPlayerPosition.z == targetPosition.z and partyPlayerPosition:getDistance(targetPosition) <= TaskSystem.maxDist)
 			if not creditedPlayerIds[partyPlayerId] and isInRange and table.contains(TaskSystem.getPlayerTaskIds(partyPlayer), task.id) then
 				creditedPlayerIds[partyPlayerId] = true
-				TaskSystem.killForPlayer(partyPlayer, task)
+				TaskSystem.killForPlayer(partyPlayer, task, monsterName)
 			end
 		end
 	end,
@@ -559,7 +600,7 @@ TaskSystem = {
 
 		for _, task in ipairs(TaskSystem.list) do
 			if TaskSystem.taskMatchesMonster(task, targetName) then
-				TaskSystem.progressTaskForKill(player, task, targetPosition)
+				TaskSystem.progressTaskForKill(player, task, targetPosition, target:getName())
 			end
 		end
 
@@ -599,7 +640,8 @@ TaskSystem = {
 					difficulty = task.difficulty,
 					looktype = task.looktype,
 					kills = task.kills,
-					done = task.kills - (storedProgress - 1)
+					done = task.kills - (storedProgress - 1),
+					monsterKills = buildMonsterKillsSnapshot(player, task)
 				})
 			end
 		end
