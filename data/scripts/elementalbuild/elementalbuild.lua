@@ -193,8 +193,12 @@ local function buildMissionListPayload(player)
 end
 
 local MAX_DROP_SOURCES_PER_ITEM = 4
+local MAX_CATALOG_SOURCES_PER_ITEM = 8
 local LOOT_CHANCE_SCALE = 1000
 local cachedDropSources = nil
+local cachedRankedSourcesByItemId = nil
+local cachedTeleportMonsterNames = nil
+local cachedItemCatalog = nil
 
 local function collectMissionItemIds()
     local missionItemIds = {}
@@ -213,7 +217,70 @@ local function isRegularCreature(monsterType)
     if monsterType:isRewardBoss() then
         return false
     end
+    if monsterType:bossRace() ~= nil then
+        return false
+    end
     return monsterType:bossRaceId() == 0
+end
+
+local function isInsideHub(position, hub)
+    return position.z == hub.fromPosition.z
+        and position.x >= hub.fromPosition.x and position.x <= hub.toPosition.x
+        and position.y >= hub.fromPosition.y and position.y <= hub.toPosition.y
+end
+
+local function collectHubDestinations(hub)
+    local destinations = {}
+    local seenDestinations = {}
+    for x = hub.fromPosition.x, hub.toPosition.x do
+        for y = hub.fromPosition.y, hub.toPosition.y do
+            local tile = Tile(Position(x, y, hub.fromPosition.z))
+            for _, tileItem in ipairs(tile and tile:getItems() or {}) do
+                local destination = tileItem.getDestination and tileItem:getDestination()
+                if destination and destination.x > 0 and not isInsideHub(destination, hub) then
+                    local destinationKey = destination.x .. ":" .. destination.y .. ":" .. destination.z
+                    if not seenDestinations[destinationKey] then
+                        seenDestinations[destinationKey] = true
+                        destinations[#destinations + 1] = destination
+                    end
+                end
+            end
+        end
+    end
+    return destinations
+end
+
+local function buildTeleportMonsterNames()
+    if cachedTeleportMonsterNames then
+        return cachedTeleportMonsterNames
+    end
+
+    cachedTeleportMonsterNames = {}
+    local hub = ElementalBuildConfig.teleportHub
+    if not hub then
+        return cachedTeleportMonsterNames
+    end
+
+    local destinations = collectHubDestinations(hub)
+    for _, destination in ipairs(destinations) do
+        local nearbyCreatures = Game.getSpectators(destination, true, false, hub.huntRadius, hub.huntRadius, hub.huntRadius, hub.huntRadius)
+        for _, creature in ipairs(nearbyCreatures) do
+            if creature:isMonster() and not creature:getMaster() then
+                cachedTeleportMonsterNames[creature:getName():lower()] = true
+            end
+        end
+    end
+
+    local reachableCount = 0
+    for _ in pairs(cachedTeleportMonsterNames) do
+        reachableCount = reachableCount + 1
+    end
+    logger.info("[ElementalBuild] {} hunt teleports found, {} monster types reachable by teleport", #destinations, reachableCount)
+    return cachedTeleportMonsterNames
+end
+
+local function hasHuntTeleport(monsterName)
+    return buildTeleportMonsterNames()[monsterName:lower()] == true
 end
 
 local function registerLootChances(lootList, missionItemIds, monsterName, sourcesByItemId)
@@ -236,21 +303,37 @@ end
 local function rankDropSources(itemSources)
     local rankedSources = {}
     for monsterName, chance in pairs(itemSources) do
-        rankedSources[#rankedSources + 1] = { name = monsterName, chance = chance }
+        rankedSources[#rankedSources + 1] = { name = monsterName, chance = chance, teleport = hasHuntTeleport(monsterName) }
     end
     table.sort(rankedSources, function(left, right)
+        if left.teleport ~= right.teleport then
+            return left.teleport
+        end
         if left.chance == right.chance then
             return left.name < right.name
         end
         return left.chance > right.chance
     end)
+    return rankedSources
+end
 
+local function formatDropSources(rankedSources)
     local formattedSources = {}
     for index = 1, math.min(MAX_DROP_SOURCES_PER_ITEM, #rankedSources) do
         local source = rankedSources[index]
-        formattedSources[index] = source.name .. " (" .. formatLootChance(source.chance) .. ")"
+        local teleportSuffix = source.teleport and " - teleport" or ""
+        formattedSources[index] = source.name .. " (" .. formatLootChance(source.chance) .. ")" .. teleportSuffix
     end
     return formattedSources
+end
+
+local function buildCatalogSources(rankedSources)
+    local catalogSources = {}
+    for index = 1, math.min(MAX_CATALOG_SOURCES_PER_ITEM, #(rankedSources or {})) do
+        local source = rankedSources[index]
+        catalogSources[index] = { name = source.name, chance = formatLootChance(source.chance), teleport = source.teleport }
+    end
+    return catalogSources
 end
 
 local function buildDropSources()
@@ -267,10 +350,42 @@ local function buildDropSources()
     end
 
     cachedDropSources = {}
+    cachedRankedSourcesByItemId = {}
     for itemId, itemSources in pairs(sourcesByItemId) do
-        cachedDropSources[tostring(itemId)] = rankDropSources(itemSources)
+        local rankedSources = rankDropSources(itemSources)
+        cachedRankedSourcesByItemId[itemId] = rankedSources
+        cachedDropSources[tostring(itemId)] = formatDropSources(rankedSources)
     end
     return cachedDropSources
+end
+
+local function buildItemCatalog()
+    if cachedItemCatalog then
+        return cachedItemCatalog
+    end
+
+    buildDropSources()
+    cachedItemCatalog = {}
+    for missionId, mission in ipairs(ElementalBuildConfig.missions) do
+        for _, item in ipairs(mission.items) do
+            cachedItemCatalog[#cachedItemCatalog + 1] = {
+                itemId = item.itemId,
+                clientId = item.clientId,
+                name = item.name,
+                missionId = missionId,
+                missionName = mission.name,
+                sources = buildCatalogSources(cachedRankedSourcesByItemId[item.itemId]),
+            }
+        end
+    end
+    return cachedItemCatalog
+end
+
+local function sendItemCatalog(player)
+    player:sendExtendedOpcode(ELEMENTALBUILD_OPCODE, json.encode({
+        action = "itemCatalog",
+        items = buildItemCatalog(),
+    }))
 end
 
 local function sendFullState(player)
@@ -464,6 +579,13 @@ elementalBuildEvent:onExtendedOpcode(function(player, opcode, buffer)
     local data, _, err = json.decode(buffer)
 
     if err or not data or not data.action then
+        return true
+    end
+
+    if data.action == "itemCatalog" then
+        if not missionDetailThrottle:isThrottled(player) then
+            sendItemCatalog(player)
+        end
         return true
     end
 

@@ -6,6 +6,12 @@ ElementalBuildConfig = {
     goldCostPerMission  = 1000000,
     goldDisplayClientId = 3043,
 
+    teleportHub = {
+        fromPosition = { x = 31490, y = 33210, z = 7 },
+        toPosition   = { x = 31740, y = 33345, z = 7 },
+        huntRadius   = 45,
+    },
+
     cycle = {
         id    = 1,
         year  = 2025,
