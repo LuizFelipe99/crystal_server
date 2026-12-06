@@ -115,27 +115,31 @@ local function remainingCooldownSeconds(player, bossName)
 	return math.max(0, cooldownEndsAt - os.time())
 end
 
-local function addUniquePlayer(group, candidate)
-	for _, member in ipairs(group) do
-		if member:getId() == candidate:getId() then
-			return
+local function isOnLeverTile(player, difficulty)
+	return player:getPosition() == difficulty.playerTiles[1]
+end
+
+local function findPlayerOnTile(position)
+	local tile = Tile(position)
+	if not tile then
+		return nil
+	end
+
+	for _, creature in ipairs(tile:getCreatures() or {}) do
+		local player = creature:getPlayer()
+		if player then
+			return player
 		end
 	end
-	group[#group + 1] = candidate
+	return nil
 end
 
 local function collectGroup(player, difficulty)
 	local group = { player }
-	local party = player:getParty()
-	if not party then
-		return group
-	end
-
-	local partyPlayers = party:getMembers() or {}
-	partyPlayers[#partyPlayers + 1] = party:getLeader()
-	for _, partyPlayer in ipairs(partyPlayers) do
-		if partyPlayer and isInsideArea(partyPlayer:getPosition(), difficulty.room) then
-			addUniquePlayer(group, partyPlayer)
+	for tileIndex = 2, #difficulty.playerTiles do
+		local tilePlayer = findPlayerOnTile(difficulty.playerTiles[tileIndex])
+		if tilePlayer and tilePlayer:getId() ~= player:getId() then
+			group[#group + 1] = tilePlayer
 		end
 	end
 	return group
@@ -481,8 +485,8 @@ local function handleStart(player, requestedBosses)
 	end
 
 	local difficulty = findDifficulty(session.difficultyKey)
-	if not isInsideArea(player:getPosition(), difficulty.room) then
-		sendFailure(player, "You must be in the lever room to start the arena.")
+	if not isOnLeverTile(player, difficulty) then
+		sendFailure(player, "You must stand on the tile next to the lever to start the arena.")
 		return
 	end
 
@@ -525,8 +529,8 @@ end
 local function registerLever(difficulty)
 	local leverAction = Action()
 	function leverAction.onUse(player, item, fromPosition, target, toPosition, isHotkey)
-		if not isInsideArea(player:getPosition(), difficulty.room) then
-			player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Stand inside the room to use this lever.")
+		if not isOnLeverTile(player, difficulty) then
+			player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Stand on the tile next to the lever to use it.")
 			return true
 		end
 
