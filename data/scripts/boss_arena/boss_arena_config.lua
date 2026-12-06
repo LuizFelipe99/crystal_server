@@ -1,10 +1,10 @@
 return {
 	opcode = 26,
 	waveSize = 2,
-	secondsPerBoss = 5 * 60,
+	secondsPerWave = 5 * 60,
 	secondsBeforeFirstWave = 3,
 	secondsBetweenWaves = 5,
-	secondsToCollectLoot = 5,
+	secondsToLeaveAfterRound = 5,
 	maxBossesPerRound = { free = 6, vip = 28 },
 	playerEntryOffset = { x = 0, y = 0 },
 	bossSpawnOffsets = {

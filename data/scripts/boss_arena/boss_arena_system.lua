@@ -216,7 +216,9 @@ local function sendBossList(player, difficulty)
 		title = difficulty.label,
 		isVip = hasPremiumAccount(player),
 		maxSelection = maxBossesFor(player),
-		secondsPerBoss = arenaConfig.secondsPerBoss,
+		secondsPerWave = arenaConfig.secondsPerWave,
+		secondsBetweenWaves = arenaConfig.secondsBetweenWaves,
+		secondsToLeave = arenaConfig.secondsToLeaveAfterRound,
 		waveSize = arenaConfig.waveSize,
 		group = collectGroupNames(group),
 		arenas = buildArenaStatus(),
@@ -293,8 +295,8 @@ local function finishRound(arenaId, roundToken)
 	end
 
 	round.finished = true
-	sendRoundMessage(findArena(arenaId), string.format("All bosses defeated! Your loot is in the reward chest. Leaving the arena in %d seconds.", arenaConfig.secondsToCollectLoot))
-	addEvent(closeArena, arenaConfig.secondsToCollectLoot * 1000, arenaId, roundToken, "The boss arena is closing.")
+	sendRoundMessage(findArena(arenaId), string.format("Round finished! Your loot is in the reward chest. Leaving the arena in %d seconds.", arenaConfig.secondsToLeaveAfterRound))
+	addEvent(closeArena, arenaConfig.secondsToLeaveAfterRound * 1000, arenaId, roundToken, "The boss arena is closing.")
 end
 
 local function takeNextWave(round)
@@ -306,19 +308,40 @@ local function takeNextWave(round)
 	return wave
 end
 
+local spawnNextWave
+
+local function scheduleNextWave(arenaId, roundToken, delaySeconds)
+	addEvent(spawnNextWave, delaySeconds * 1000, arenaId, roundToken)
+end
+
+local function removeAliveBosses(round)
+	for monsterId in pairs(round.aliveMonsterIds) do
+		arenaIdByMonsterId[monsterId] = nil
+		local monster = Monster(monsterId)
+		if monster then
+			monster:getPosition():sendMagicEffect(CONST_ME_POFF)
+			monster:remove()
+		end
+	end
+	round.aliveMonsterIds = {}
+end
+
 local function onWaveTimeout(arenaId, roundToken, waveNumber)
 	local round = getActiveRound(arenaId, roundToken)
 	if not round or round.waveNumber ~= waveNumber or not hasAliveBosses(round) then
 		return
 	end
 
-	closeArena(arenaId, roundToken, "Time is up! The round has ended.")
-end
+	local arena = findArena(arenaId)
+	removeAliveBosses(round)
+	if hasPendingBosses(round) then
+		sendRoundMessage(arena, string.format("Time is up! The remaining bosses vanished. The next bosses arrive in %d seconds.", arenaConfig.secondsBetweenWaves))
+		scheduleNextWave(arenaId, roundToken, arenaConfig.secondsBetweenWaves)
+		return
+	end
 
-local spawnNextWave
-
-local function scheduleNextWave(arenaId, roundToken, delaySeconds)
-	addEvent(spawnNextWave, delaySeconds * 1000, arenaId, roundToken)
+	sendRoundMessage(arena, "Time is up! The remaining bosses vanished.")
+	finishRound(arenaId, roundToken)
 end
 
 local function spawnWaveBoss(round, arena, bossName, spawnSlot)
@@ -363,9 +386,8 @@ spawnNextWave = function(arenaId, roundToken)
 	end
 
 	round.waveNumber = round.waveNumber + 1
-	local waveSeconds = arenaConfig.secondsPerBoss * #spawnedNames
-	sendRoundMessage(arena, string.format("Wave %d: %s. You have %s.", round.waveNumber, table.concat(spawnedNames, " and "), Game.getTimeInWords(waveSeconds)))
-	addEvent(onWaveTimeout, waveSeconds * 1000, arenaId, roundToken, round.waveNumber)
+	sendRoundMessage(arena, string.format("Wave %d: %s. You have %s.", round.waveNumber, table.concat(spawnedNames, " and "), Game.getTimeInWords(arenaConfig.secondsPerWave)))
+	addEvent(onWaveTimeout, arenaConfig.secondsPerWave * 1000, arenaId, roundToken, round.waveNumber)
 end
 
 local function watchRound(arenaId, roundToken)
