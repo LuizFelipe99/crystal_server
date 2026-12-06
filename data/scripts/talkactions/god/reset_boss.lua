@@ -1,7 +1,39 @@
 local talkaction = TalkAction("/resetboss")
 
+local function isBossType(monsterType)
+	return monsterType:isRewardBoss() or (monsterType:bossRaceId() or 0) > 0
+end
+
+local function resetAllBossCooldowns(target)
+	local currentTime = os.time()
+	local visitedRaceIds = {}
+	local resetBossNames = {}
+	for _, monsterType in pairs(Game.getMonsterTypes()) do
+		local raceId = monsterType:raceId()
+		if raceId > 0 and not visitedRaceIds[raceId] and isBossType(monsterType) then
+			visitedRaceIds[raceId] = true
+			if target:getBossCooldown(monsterType:name()) > currentTime then
+				target:setBossCooldown(monsterType:name(), 0)
+				resetBossNames[#resetBossNames + 1] = monsterType:name()
+			end
+		end
+	end
+	return resetBossNames
+end
+
+local function handleResetAll(player, target)
+	local resetBossNames = resetAllBossCooldowns(target)
+	if #resetBossNames == 0 then
+		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Player " .. target:getName() .. " has no boss on cooldown.")
+		return
+	end
+
+	player:sendTextMessage(MESSAGE_EVENT_ADVANCE, string.format("Reset %d boss cooldown(s) for player %s.", #resetBossNames, target:getName()))
+	target:sendTextMessage(MESSAGE_EVENT_ADVANCE, "All your boss cooldowns have been reset.")
+end
+
 function talkaction.onSay(player, words, param)
-	local usage = "Usage: /resetboss <player>,<boss name>"
+	local usage = "Usage: /resetboss <player>,<boss name|all>"
 	if not param or param == "" then
 		player:sendCancelMessage(usage)
 		return false
@@ -28,6 +60,11 @@ function talkaction.onSay(player, words, param)
 
 	if isPlayerGhost(target) and getPlayerGhostAccess(target) > getPlayerGhostAccess(player) then
 		player:sendCancelMessage("Player " .. targetName .. " not found.")
+		return true
+	end
+
+	if bossName:lower() == "all" then
+		handleResetAll(player, target)
 		return true
 	end
 
