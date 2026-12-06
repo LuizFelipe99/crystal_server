@@ -5,7 +5,7 @@ return {
 	secondsBeforeFirstWave = 3,
 	secondsBetweenWaves = 5,
 	secondsToCollectLoot = 60,
-	maxBossesPerRound = { free = 4, vip = 10 },
+	maxBossesPerRound = { free = 6, vip = 28 },
 	playerEntryOffset = { x = 0, y = 0 },
 	bossSpawnOffsets = {
 		{ x = -4, y = -4 },
