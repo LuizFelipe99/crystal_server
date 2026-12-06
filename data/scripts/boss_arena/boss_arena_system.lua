@@ -293,7 +293,7 @@ local function finishRound(arenaId, roundToken)
 	end
 
 	round.finished = true
-	sendRoundMessage(findArena(arenaId), string.format("All bosses defeated! You have %d seconds to collect the loot.", arenaConfig.secondsToCollectLoot))
+	sendRoundMessage(findArena(arenaId), string.format("All bosses defeated! Your loot is in the reward chest. Leaving the arena in %d seconds.", arenaConfig.secondsToCollectLoot))
 	addEvent(closeArena, arenaConfig.secondsToCollectLoot * 1000, arenaId, roundToken, "The boss arena is closing.")
 end
 
