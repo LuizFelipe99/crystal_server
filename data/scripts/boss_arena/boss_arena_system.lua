@@ -47,6 +47,10 @@ local function sendFailure(player, message)
 	sendToPlayer(player, { action = "failure", message = message })
 end
 
+local function hasPremiumAccount(player)
+	return (player:getPremiumDays() or 0) > 0
+end
+
 local function bypassesRestrictions(player)
 	return player:getAccountType() >= ACCOUNT_TYPE_GAMEMASTER
 end
@@ -172,7 +176,7 @@ local function describeBossOutfit(bossName)
 end
 
 local function maxBossesFor(player)
-	if player:isVip() then
+	if hasPremiumAccount(player) then
 		return arenaConfig.maxBossesPerRound.vip
 	end
 	return arenaConfig.maxBossesPerRound.free
@@ -206,7 +210,7 @@ local function sendBossList(player, difficulty)
 		action = "open",
 		difficulty = difficulty.key,
 		title = difficulty.label,
-		isVip = player:isVip(),
+		isVip = hasPremiumAccount(player),
 		maxSelection = maxBossesFor(player),
 		secondsPerBoss = arenaConfig.secondsPerBoss,
 		waveSize = arenaConfig.waveSize,
@@ -438,7 +442,7 @@ local function resolveBossQueue(player, difficulty, requestedBosses)
 		bossQueue[#bossQueue + 1] = bossName
 	end
 
-	if not player:isVip() then
+	if not hasPremiumAccount(player) then
 		shuffleInPlace(bossQueue)
 	end
 	return bossQueue
