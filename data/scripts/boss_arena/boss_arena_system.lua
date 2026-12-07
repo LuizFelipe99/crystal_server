@@ -301,6 +301,29 @@ local function sendPlayerToExit(player, exitPosition)
 	exitPosition:sendMagicEffect(CONST_ME_TELEPORT)
 end
 
+local function isMonsterCorpse(item)
+	return ItemType(item:getId()):isCorpse() and not item:hasAttribute(ITEM_ATTRIBUTE_DESCRIPTION)
+end
+
+local function clearMonsterCorpses(arena)
+	for x = arena.from.x, arena.to.x do
+		for y = arena.from.y, arena.to.y do
+			local tile = Tile(Position(x, y, arena.center.z))
+			if tile then
+				local corpses = {}
+				for _, item in ipairs(tile:getItems() or {}) do
+					if isMonsterCorpse(item) then
+						corpses[#corpses + 1] = item
+					end
+				end
+				for _, corpse in ipairs(corpses) do
+					corpse:remove()
+				end
+			end
+		end
+	end
+end
+
 local function closeArena(arenaId, roundToken, closingMessage)
 	local round = getActiveRound(arenaId, roundToken)
 	if not round then
@@ -313,6 +336,7 @@ local function closeArena(arenaId, roundToken, closingMessage)
 	end
 
 	removeArenaMonsters(arena)
+	clearMonsterCorpses(arena)
 	for _, player in ipairs(getArenaPlayers(arena)) do
 		sendPlayerToExit(player, round.exit)
 	end
@@ -413,6 +437,7 @@ spawnNextWave = function(arenaId, roundToken)
 	end
 
 	local arena = findArena(arenaId)
+	clearMonsterCorpses(arena)
 	local wave = takeNextWave(round)
 	local spawnedNames = {}
 	for spawnSlot, bossName in ipairs(wave) do
@@ -580,6 +605,7 @@ local function startRound(arena, difficulty, group, bossQueue)
 	roundByArenaId[arena.id] = round
 
 	removeArenaMonsters(arena)
+	clearMonsterCorpses(arena)
 	local entryPosition = offsetPosition(arena.center, arenaConfig.playerEntryOffset)
 	for _, member in ipairs(group) do
 		round.participantGuids[member:getGuid()] = true
