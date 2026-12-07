@@ -65,6 +65,8 @@ monster.voices = {
 }
 
 monster.loot = {
+	{ id = 60057, chance = 30000 },
+	{ id = 60313, chance = 3000 },
 	{ name = "crystal coin", chance = 4494, maxCount = 1 },
 	{ name = "slightly rusted legs", chance = 1392 },
 	{ name = "slightly rusted armor", chance = 1203 },

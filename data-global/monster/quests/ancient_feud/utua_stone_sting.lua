@@ -66,6 +66,8 @@ monster.voices = {
 }
 
 monster.loot = {
+	{ id = 60057, chance = 30000 },
+	{ id = 60313, chance = 3000 },
 	{ id = 3035, chance = 100000, minCount = 1, maxCount = 17 }, -- platinum coin
 	{ id = 7643, chance = 100000, minCount = 1, maxCount = 5 }, -- ultimate health potion
 	{ id = 9651, chance = 54050, minCount = 1, maxCount = 5 }, -- scorpion tail

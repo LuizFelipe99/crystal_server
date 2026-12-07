@@ -76,6 +76,8 @@ monster.voices = {
 }
 
 monster.loot = {
+	{ id = 60057, chance = 30000 },
+	{ id = 60313, chance = 3000 },
 	{ id = 16161, chance = 7030 }, -- crystalline axe
 	{ id = 16163, chance = 9120 }, -- crystal crossbow
 	{ id = 16205, chance = 99150 }, -- gnomevil's hat

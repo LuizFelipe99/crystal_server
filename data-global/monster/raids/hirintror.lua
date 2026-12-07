@@ -72,6 +72,8 @@ monster.voices = {
 }
 
 monster.loot = {
+	{ id = 60057, chance = 30000 },
+	{ id = 60313, chance = 3000 },
 	{ id = 19363, chance = 200 }, -- runic ice shield
 	{ id = 3031, chance = 70000, maxCount = 100 }, -- gold coin
 	{ id = 19083, chance = 200 }, -- silver raid token

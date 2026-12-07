@@ -72,6 +72,8 @@ monster.voices = {
 }
 
 monster.loot = {
+	{ id = 60057, chance = 30000 },
+	{ id = 60313, chance = 3000 },
 	{ name = "magic sulphur", chance = 8920, maxCount = 10 },
 	{ name = "gold ingot", chance = 21200, maxCount = 10 },
 	{ id = 282, chance = 26900 }, -- giant shimmering pearl (brown)

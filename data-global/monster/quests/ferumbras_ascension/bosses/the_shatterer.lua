@@ -47,7 +47,7 @@ monster.flags = {
 	hostile = true,
 	convinceable = false,
 	pushable = false,
-	rewardBoss = false,
+	rewardBoss = true,
 	illusionable = false,
 	canPushItems = true,
 	canPushCreatures = true,
@@ -73,6 +73,8 @@ monster.voices = {
 }
 
 monster.loot = {
+	{ id = 60057, chance = 30000 },
+	{ id = 60313, chance = 3000 },
 	{ id = 238, chance = 23000, maxCount = 10 }, -- great mana potion
 	{ id = 7642, chance = 46100, maxCount = 10 }, -- great spirit potion
 	{ id = 7643, chance = 46100, maxCount = 10 }, -- ultimate health potion

@@ -76,6 +76,8 @@ monster.voices = {
 }
 
 monster.loot = {
+	{ id = 60057, chance = 30000 },
+	{ id = 60313, chance = 3000 },
 	{ id = 3031, chance = 10000, maxCount = 50 }, -- gold coin
 	{ id = 3035, chance = 10000, maxCount = 50 }, -- platinum coin
 	{ id = 3033, chance = 10000, maxCount = 10 }, -- small amethyst

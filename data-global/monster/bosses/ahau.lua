@@ -74,6 +74,8 @@ monster.voices = {
 }
 
 monster.loot = {
+	{ id = 60057, chance = 30000 },
+	{ id = 60313, chance = 3000 },
 	{ name = "gold coin", chance = 100000, maxCount = 250 },
 	{ name = "the living idol of tukh", chance = 80000 },
 	{ name = "rotten feather", chance = 45950, maxCount = 3 },

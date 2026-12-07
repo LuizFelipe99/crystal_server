@@ -71,6 +71,8 @@ monster.voices = {
 }
 
 monster.loot = {
+	{ id = 60057, chance = 30000 },
+	{ id = 60313, chance = 3000 },
 	{ name = "gold coin", chance = 83330, maxCount = 80 },
 	{ name = "hunting spear", chance = 29170, maxCount = 4 },
 	{ id = 3052, chance = 25000 }, -- life ring

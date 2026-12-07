@@ -72,6 +72,8 @@ monster.voices = {
 }
 
 monster.loot = {
+	{ id = 60057, chance = 30000 },
+	{ id = 60313, chance = 3000 },
 	{ id = 3031, chance = 100000, maxCount = 200 }, -- gold coin
 	{ id = 3035, chance = 100000, maxCount = 10 }, -- platinum coin
 	{ id = 16119, chance = 8000, maxCount = 3 }, -- blue crystal shard

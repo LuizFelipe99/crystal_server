@@ -74,6 +74,8 @@ monster.voices = {
 }
 
 monster.loot = {
+	{ id = 60057, chance = 30000 },
+	{ id = 60313, chance = 3000 },
 	{ name = "deepling axe", chance = 6500 },
 	{ name = "depth calcei", chance = 19400 },
 	{ id = 13995, chance = 12900 }, -- depth galea

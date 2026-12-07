@@ -78,6 +78,8 @@ monster.voices = {
 }
 
 monster.loot = {
+	{ id = 60057, chance = 30000 },
+	{ id = 60313, chance = 3000 },
 	{ name = "pumpkin", chance = 100000 },
 	{ name = "yummy gummy worm", chance = 100000, maxCount = 20 },
 	{ id = 3599, chance = 1000, maxCount = 50 }, -- candy cane

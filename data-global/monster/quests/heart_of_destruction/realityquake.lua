@@ -66,6 +66,8 @@ monster.voices = {
 }
 
 monster.loot = {
+	{ id = 60057, chance = 30000 },
+	{ id = 60313, chance = 3000 },
 	{ id = 3031, chance = 100000, maxCount = 200 }, -- gold coin
 	{ id = 238, chance = 8000, maxCount = 5 }, -- great mana potion
 	{ id = 7642, chance = 8000, maxCount = 5 }, -- great spirit potion

@@ -67,6 +67,8 @@ monster.voices = {
 }
 
 monster.loot = {
+	{ id = 60057, chance = 30000 },
+	{ id = 60313, chance = 3000 },
 	{ id = 3035, chance = 100000, minCount = 1, maxCount = 9 }, -- platinum coin
 	{ id = 8010, chance = 100000, minCount = 1, maxCount = 5 }, -- potato
 	{ id = 23375, chance = 57140, minCount = 1, maxCount = 33 }, -- supreme health potion

@@ -68,6 +68,8 @@ monster.voices = {
 }
 
 monster.loot = {
+	{ id = 60057, chance = 30000 },
+	{ id = 60313, chance = 3000 },
 	{ name = "bowl of glooth soup", chance = 55000, maxCount = 5 },
 	{ name = "glooth sandwich", chance = 34500, maxCount = 5 },
 	{ name = "great health potion", chance = 33000, maxCount = 5 },

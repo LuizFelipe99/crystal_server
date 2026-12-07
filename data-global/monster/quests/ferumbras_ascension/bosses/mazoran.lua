@@ -47,7 +47,7 @@ monster.flags = {
 	hostile = true,
 	convinceable = false,
 	pushable = false,
-	rewardBoss = false,
+	rewardBoss = true,
 	illusionable = false,
 	canPushItems = true,
 	canPushCreatures = true,
@@ -72,6 +72,8 @@ monster.voices = {
 }
 
 monster.loot = {
+	{ id = 60057, chance = 30000 },
+	{ id = 60313, chance = 3000 },
 	{ id = 22516, chance = 1000000 }, -- silver token
 	{ id = 16125, chance = 23000, maxCount = 5 }, -- cyan crystal fragment
 	{ id = 16126, chance = 23000, maxCount = 5 }, -- red crystal fragment

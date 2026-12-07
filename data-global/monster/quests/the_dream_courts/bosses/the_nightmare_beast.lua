@@ -73,6 +73,8 @@ monster.voices = {
 }
 
 monster.loot = {
+	{ id = 60057, chance = 30000 },
+	{ id = 60313, chance = 3000 },
 	{ id = 23542, chance = 6450 }, -- collar of blue plasma
 	{ id = 23529, chance = 3230 }, -- ring of blue plasma
 	{ id = 23531, chance = 16129 }, -- ring of green plasma

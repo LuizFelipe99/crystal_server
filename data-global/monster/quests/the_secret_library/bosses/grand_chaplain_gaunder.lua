@@ -71,6 +71,8 @@ monster.voices = {
 }
 
 monster.loot = {
+	{ id = 60057, chance = 30000 },
+	{ id = 60313, chance = 3000 },
 	{ name = "flask of demonic blood", chance = 50000, maxCount = 2 },
 	{ name = "ham", chance = 50000, maxCount = 2 },
 	{ name = "onyx arrow", chance = 35000, maxCount = 3 },
