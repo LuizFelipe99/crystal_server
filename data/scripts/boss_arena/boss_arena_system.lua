@@ -815,13 +815,23 @@ local function registerLever(difficulty)
 end
 
 for _, difficulty in ipairs(arenaConfig.difficulties) do
-	for _, bossName in ipairs(difficulty.bosses) do
-		if not MonsterType(bossName) then
-			logger.warn("[BossArena] Unknown boss {} in {} list", bossName, difficulty.key)
-		end
-	end
 	registerLever(difficulty)
 end
+
+local bossListValidation = GlobalEvent("BossArenaBossListValidation")
+
+function bossListValidation.onStartup()
+	for _, difficulty in ipairs(arenaConfig.difficulties) do
+		for _, bossName in ipairs(difficulty.bosses) do
+			if not MonsterType(bossName) then
+				logger.warn("[BossArena] Unknown boss {} in {} list", bossName, difficulty.key)
+			end
+		end
+	end
+	return true
+end
+
+bossListValidation:register()
 
 local bossDeathEvent = CreatureEvent("BossArenaBossDeath")
 
