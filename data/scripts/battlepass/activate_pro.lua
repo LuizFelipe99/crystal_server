@@ -24,12 +24,12 @@ function activateBattlePassPro.onUse(player, item, fromPosition, target, toPosit
         return true
     end
 
-    if player:getStorageValue(BattlePassStorage.isVip) == 1 then
+    if BattlePassProgress.isProActive(player) then
         player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You already have Battle Pass PRO active for this season.")
         return true
     end
 
-    player:setStorageValue(BattlePassStorage.isVip, 1)
+    BattlePassProgress.setProActive(player)
     item:transform(scroll.inactiveItemId)
     player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Battle Pass PRO Season " .. BattlePassConfig.season.id .. " activated!")
     player:getPosition():sendMagicEffect(CONST_ME_MAGIC_BLUE)

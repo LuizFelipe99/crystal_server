@@ -284,12 +284,45 @@ BattlePassConfig = {
     }
 }
 
-BattlePassStorage = {
-    currentDay = BattlePassConfig.storageBase + (BattlePassConfig.season.id * 1000),
-    isVip      = BattlePassConfig.storageBase + (BattlePassConfig.season.id * 1000) + 100,
+BattlePassLegacyStorage = {
+    currentDay = BattlePassConfig.storageBase + 1000,
+    isVip      = BattlePassConfig.storageBase + 1000 + 100,
     dayStatus  = function(day)
-        return BattlePassConfig.storageBase + (BattlePassConfig.season.id * 1000) + day
+        return BattlePassConfig.storageBase + 1000 + day
     end
+}
+
+local function battlePassProgressStore(player)
+    return player:kv():scoped("battlepass")
+end
+
+BattlePassProgress = {
+    getCurrentDay = function(player)
+        return math.max(1, tonumber(battlePassProgressStore(player):get("current-day")) or 1)
+    end,
+    setCurrentDay = function(player, day)
+        battlePassProgressStore(player):set("current-day", day)
+    end,
+    isProActive = function(player)
+        return battlePassProgressStore(player):get("pro-active") == true
+    end,
+    setProActive = function(player)
+        battlePassProgressStore(player):set("pro-active", true)
+    end,
+    getDayStatus = function(player, day)
+        return tonumber(battlePassProgressStore(player):get("day-status-" .. day)) or BATTLEPASS_STATUS_PENDING
+    end,
+    setDayStatus = function(player, day, status)
+        battlePassProgressStore(player):set("day-status-" .. day, status)
+    end,
+    clear = function(player)
+        local store = battlePassProgressStore(player)
+        store:remove("current-day")
+        store:remove("pro-active")
+        for day = 1, BattlePassConfig.season.totalDays do
+            store:remove("day-status-" .. day)
+        end
+    end,
 }
 
 BATTLEPASS_STATUS_PENDING   = 0

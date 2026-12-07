@@ -4,6 +4,8 @@ local DAILY_UNLOCK_HOUR = 0
 local NEXT_DAY_UNLOCK_KEY = "next-day-unlock"
 local SEASON_ID_KEY = "season-id"
 local PRO_CLAIMS_MIGRATED_KEY = "pro-claims-migrated"
+local STORAGE_MIGRATED_KEY = "storage-migrated"
+local LEGACY_DAYS_SHARED_WITH_OTHER_SYSTEMS = { [1] = true, [2] = true, [3] = true, [4] = true, [5] = true }
 local requestThrottle = RequestThrottle.new(300)
 local selectedDayByPlayerId = {}
 
@@ -62,13 +64,62 @@ end
 local function resetSeasonProgress(player)
     local store = battlePassStore(player)
     for dayNumber = 1, BattlePassConfig.season.totalDays do
-        player:setStorageValue(BattlePassStorage.dayStatus(dayNumber), -1)
         store:remove(proClaimKey(dayNumber))
     end
     store:remove(PRO_CLAIMS_MIGRATED_KEY)
-    player:setStorageValue(BattlePassStorage.currentDay, -1)
-    player:setStorageValue(BattlePassStorage.isVip, -1)
-    battlePassStore(player):remove(NEXT_DAY_UNLOCK_KEY)
+    BattlePassProgress.clear(player)
+    store:remove(NEXT_DAY_UNLOCK_KEY)
+end
+
+local function resolveMigratedDayStatus(player, dayNumber, currentDay)
+    if dayNumber < currentDay then
+        return BATTLEPASS_STATUS_CLAIMED
+    end
+    if dayNumber > currentDay or LEGACY_DAYS_SHARED_WITH_OTHER_SYSTEMS[dayNumber] then
+        return BATTLEPASS_STATUS_PENDING
+    end
+    local legacyStatus = player:getStorageValue(BattlePassLegacyStorage.dayStatus(dayNumber))
+    if legacyStatus == BATTLEPASS_STATUS_DELIVERED then
+        return BATTLEPASS_STATUS_DELIVERED
+    end
+    return BATTLEPASS_STATUS_PENDING
+end
+
+local function releaseLegacyBattlePassStorages(player)
+    player:setStorageValue(BattlePassLegacyStorage.currentDay, -1)
+    player:setStorageValue(BattlePassLegacyStorage.isVip, -1)
+    for dayNumber = 1, BattlePassConfig.season.totalDays do
+        if not LEGACY_DAYS_SHARED_WITH_OTHER_SYSTEMS[dayNumber] then
+            local legacyStorage = BattlePassLegacyStorage.dayStatus(dayNumber)
+            local legacyValue = player:getStorageValue(legacyStorage)
+            if legacyValue >= BATTLEPASS_STATUS_PENDING and legacyValue <= BATTLEPASS_STATUS_CLAIMED then
+                player:setStorageValue(legacyStorage, -1)
+            end
+        end
+    end
+end
+
+local function migrateLegacyStorages(player)
+    local store = battlePassStore(player)
+    if store:get(STORAGE_MIGRATED_KEY) == true then
+        return
+    end
+
+    store:set(STORAGE_MIGRATED_KEY, true)
+    local legacyCurrentDay = player:getStorageValue(BattlePassLegacyStorage.currentDay)
+    if legacyCurrentDay < 1 and player:getStorageValue(BattlePassLegacyStorage.isVip) ~= 1 then
+        return
+    end
+
+    local currentDay = math.max(1, legacyCurrentDay)
+    BattlePassProgress.setCurrentDay(player, currentDay)
+    if player:getStorageValue(BattlePassLegacyStorage.isVip) == 1 then
+        BattlePassProgress.setProActive(player)
+    end
+    for dayNumber = 1, BattlePassConfig.season.totalDays do
+        BattlePassProgress.setDayStatus(player, dayNumber, resolveMigratedDayStatus(player, dayNumber, currentDay))
+    end
+    releaseLegacyBattlePassStorages(player)
 end
 
 local function ensureCurrentSeason(player)
@@ -94,20 +145,20 @@ local function migrateLegacyProClaims(player)
     end
 
     store:set(PRO_CLAIMS_MIGRATED_KEY, true)
-    if player:getStorageValue(BattlePassStorage.isVip) ~= 1 then
+    if not BattlePassProgress.isProActive(player) then
         return
     end
 
     for dayNumber = 1, BattlePassConfig.season.totalDays do
-        if player:getStorageValue(BattlePassStorage.dayStatus(dayNumber)) >= BATTLEPASS_STATUS_CLAIMED then
+        if BattlePassProgress.getDayStatus(player, dayNumber) >= BATTLEPASS_STATUS_CLAIMED then
             markProRewardClaimed(player, dayNumber)
         end
     end
 end
 
 local function completeCurrentDay(player, currentDay)
-    player:setStorageValue(BattlePassStorage.dayStatus(currentDay), BATTLEPASS_STATUS_CLAIMED)
-    player:setStorageValue(BattlePassStorage.currentDay, math.min(currentDay + 1, BattlePassConfig.season.totalDays))
+    BattlePassProgress.setDayStatus(player, currentDay, BATTLEPASS_STATUS_CLAIMED)
+    BattlePassProgress.setCurrentDay(player, math.min(currentDay + 1, BattlePassConfig.season.totalDays))
     if currentDay >= BattlePassConfig.season.totalDays then
         player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Day " .. currentDay .. " completed! You finished the battle pass.")
         return
@@ -140,8 +191,7 @@ local function describeRewardList(rewards)
 end
 
 local function resolveRawDayStatus(player, day)
-    local raw = player:getStorageValue(BattlePassStorage.dayStatus(day))
-    return raw < 0 and BATTLEPASS_STATUS_PENDING or raw
+    return BattlePassProgress.getDayStatus(player, day)
 end
 
 local function resolveFreeRewardStatus(isCurrentDay, dayStatus, canDeliver)
@@ -263,7 +313,7 @@ end
 
 local function buildDayList(player, currentDay, selectedDay)
     local dayList = {}
-    local isVip = player:getStorageValue(BattlePassStorage.isVip) == 1
+    local isVip = BattlePassProgress.isProActive(player)
 
     for dayNumber = 1, BattlePassConfig.season.totalDays do
         local mission = BattlePassConfig.missions[dayNumber]
@@ -283,8 +333,8 @@ local function buildDayList(player, currentDay, selectedDay)
 end
 
 local function buildPlayerState(player, selectedDay)
-    local currentDay = math.max(1, player:getStorageValue(BattlePassStorage.currentDay))
-    local isVip      = player:getStorageValue(BattlePassStorage.isVip) == 1
+    local currentDay = BattlePassProgress.getCurrentDay(player)
+    local isVip      = BattlePassProgress.isProActive(player)
 
     selectedDay = selectedDay or currentDay
 
@@ -348,9 +398,9 @@ local function handleRequest(player, selectedDay)
 end
 
 local function handleDeliver(player)
-    local currentDay = math.max(1, player:getStorageValue(BattlePassStorage.currentDay))
+    local currentDay = BattlePassProgress.getCurrentDay(player)
     local mission    = BattlePassConfig.missions[currentDay]
-    local isVip      = player:getStorageValue(BattlePassStorage.isVip) == 1
+    local isVip      = BattlePassProgress.isProActive(player)
 
     if not mission then
         return
@@ -380,7 +430,7 @@ local function handleDeliver(player)
     if not isVip then
         completeCurrentDay(player, currentDay)
     else
-        player:setStorageValue(BattlePassStorage.dayStatus(currentDay), BATTLEPASS_STATUS_DELIVERED)
+        BattlePassProgress.setDayStatus(player, currentDay, BATTLEPASS_STATUS_DELIVERED)
         player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You can now claim your Pro reward!")
     end
 
@@ -388,10 +438,10 @@ local function handleDeliver(player)
 end
 
 local function handleClaimPro(player, requestedDay)
-    local currentDay = math.max(1, player:getStorageValue(BattlePassStorage.currentDay))
+    local currentDay = BattlePassProgress.getCurrentDay(player)
     local claimDay   = tonumber(requestedDay) or selectedDayByPlayerId[player:getId()] or currentDay
     local mission    = BattlePassConfig.missions[claimDay]
-    local isVip      = player:getStorageValue(BattlePassStorage.isVip) == 1
+    local isVip      = BattlePassProgress.isProActive(player)
 
     if not mission then
         return
@@ -434,6 +484,7 @@ local function onExtendedOpcodeReceived(player, opcode, buffer)
         return true
     end
 
+    migrateLegacyStorages(player)
     ensureCurrentSeason(player)
     migrateLegacyProClaims(player)
 
@@ -457,6 +508,7 @@ local battlepassLoginEvent = CreatureEvent("BattlePassLogin")
 battlepassLoginEvent:type("login")
 
 battlepassLoginEvent:onLogin(function(player)
+    migrateLegacyStorages(player)
     ensureCurrentSeason(player)
     migrateLegacyProClaims(player)
     player:registerEvent("BattlePassOpcode")
