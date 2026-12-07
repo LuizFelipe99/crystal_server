@@ -2246,6 +2246,9 @@
 	<npc centerx="31603" centery="33932" centerz="7" radius="1">
 		<npc name="Kaelor" x="0" y="0" z="7" spawntime="60" />
 	</npc>
+	<npc centerx="31677" centery="34220" centerz="7" radius="1">
+		<npc name="Kaelor" x="0" y="0" z="7" spawntime="60" />
+	</npc>
 	<npc centerx="33198" centery="31060" centerz="8" radius="1">
 		<npc name="Rebel" x="0" y="0" z="8" spawntime="60" />
 	</npc>
