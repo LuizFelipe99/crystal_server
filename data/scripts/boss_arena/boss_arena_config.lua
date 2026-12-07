@@ -6,6 +6,17 @@ return {
 	secondsBetweenWaves = 5,
 	secondsToLeaveAfterRound = 5,
 	maxBossesPerRound = { free = 6, vip = 28 },
+	hazard = {
+		markIntervalSeconds = 7,
+		warningSeconds = 3,
+		firstMarkMinDelaySeconds = 2,
+		warningEffect = 294,
+		explosionEffect = CONST_ME_EXPLOSIONAREA,
+		damagePercent = 50,
+		lethalWindowSeconds = 15,
+		tickMilliseconds = 200,
+		warningEffectEveryTicks = 2,
+	},
 	playerEntryOffset = { x = 0, y = 0 },
 	bossSpawnOffsets = {
 		{ x = -4, y = -4 },

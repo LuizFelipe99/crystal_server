@@ -261,6 +261,10 @@ local function sendBossList(player, difficulty)
 		secondsPerWave = arenaConfig.secondsPerWave,
 		secondsBetweenWaves = arenaConfig.secondsBetweenWaves,
 		secondsToLeave = arenaConfig.secondsToLeaveAfterRound,
+		hazardIntervalSeconds = arenaConfig.hazard.markIntervalSeconds,
+		hazardWarningSeconds = arenaConfig.hazard.warningSeconds,
+		hazardDamagePercent = arenaConfig.hazard.damagePercent,
+		hazardLethalSeconds = arenaConfig.hazard.lethalWindowSeconds,
 		waveSize = arenaConfig.waveSize,
 		group = collectGroupNames(group),
 		arenas = buildArenaStatus(),
@@ -446,6 +450,119 @@ local function watchRound(arenaId, roundToken)
 	addEvent(watchRound, ROUND_WATCH_INTERVAL_MS, arenaId, roundToken)
 end
 
+local function isWithinMarkArea(position, markCenter)
+	return position.z == markCenter.z and math.abs(position.x - markCenter.x) <= 1 and math.abs(position.y - markCenter.y) <= 1
+end
+
+local function createHazardMark(arena, center, nowMilliseconds)
+	local hazardConfig = arenaConfig.hazard
+	local markTiles = {}
+	for offsetX = -1, 1 do
+		for offsetY = -1, 1 do
+			local tilePosition = Position(center.x + offsetX, center.y + offsetY, center.z)
+			if isInsideArea(tilePosition, arena) and Tile(tilePosition) then
+				markTiles[#markTiles + 1] = tilePosition
+				tilePosition:sendMagicEffect(hazardConfig.warningEffect)
+			end
+		end
+	end
+	return { center = Position(center.x, center.y, center.z), tiles = markTiles, explodeAt = nowMilliseconds + hazardConfig.warningSeconds * 1000 }
+end
+
+local function applyHazardDamage(round, player, nowMilliseconds)
+	local hazardConfig = arenaConfig.hazard
+	local playerGuid = player:getGuid()
+	local lastHitAt = round.hazard.lastHitAtByGuid[playerGuid]
+	round.hazard.lastHitAtByGuid[playerGuid] = nowMilliseconds
+
+	if lastHitAt and nowMilliseconds - lastHitAt <= hazardConfig.lethalWindowSeconds * 1000 then
+		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You were caught by the arena explosion twice!")
+		local lethalDamage = player:getHealth() + player:getMaxHealth()
+		doTargetCombatHealth(0, player, COMBAT_UNDEFINEDDAMAGE, -lethalDamage, -lethalDamage, CONST_ME_NONE, ORIGIN_NONE)
+		return
+	end
+
+	player:sendTextMessage(MESSAGE_EVENT_ADVANCE, string.format("Watch the marked ground! Another hit within %d seconds is lethal.", hazardConfig.lethalWindowSeconds))
+	local damage = math.floor(player:getMaxHealth() * hazardConfig.damagePercent / 100)
+	doTargetCombatHealth(0, player, COMBAT_UNDEFINEDDAMAGE, -damage, -damage, CONST_ME_NONE, ORIGIN_NONE)
+end
+
+local function explodeHazardMark(round, mark, arenaPlayers, hitPlayerGuids, nowMilliseconds)
+	for _, tilePosition in ipairs(mark.tiles) do
+		tilePosition:sendMagicEffect(arenaConfig.hazard.explosionEffect)
+	end
+	for _, player in ipairs(arenaPlayers) do
+		local playerGuid = player:getGuid()
+		if not hitPlayerGuids[playerGuid] and isWithinMarkArea(player:getPosition(), mark.center) then
+			hitPlayerGuids[playerGuid] = true
+			applyHazardDamage(round, player, nowMilliseconds)
+		end
+	end
+end
+
+local function isHazardActive(round)
+	return not round.finished and hasAliveBosses(round)
+end
+
+local function scheduleHazardMarks(round, arena, arenaPlayers, nowMilliseconds)
+	local hazardConfig = arenaConfig.hazard
+	local intervalMilliseconds = hazardConfig.markIntervalSeconds * 1000
+	for _, player in ipairs(arenaPlayers) do
+		local playerGuid = player:getGuid()
+		local nextMarkAt = round.hazard.nextMarkAtByGuid[playerGuid]
+		if not nextMarkAt then
+			round.hazard.nextMarkAtByGuid[playerGuid] = nowMilliseconds + math.random(hazardConfig.firstMarkMinDelaySeconds * 1000, intervalMilliseconds)
+		elseif nowMilliseconds >= nextMarkAt then
+			round.hazard.pendingMarks[#round.hazard.pendingMarks + 1] = createHazardMark(arena, player:getPosition(), nowMilliseconds)
+			round.hazard.nextMarkAtByGuid[playerGuid] = nowMilliseconds + intervalMilliseconds
+		end
+	end
+end
+
+local function processHazardMarks(round, arenaPlayers, nowMilliseconds)
+	local hazardConfig = arenaConfig.hazard
+	local shouldRefreshWarning = round.hazard.tickCount % hazardConfig.warningEffectEveryTicks == 0
+	local hitPlayerGuids = {}
+	local remainingMarks = {}
+	for _, mark in ipairs(round.hazard.pendingMarks) do
+		if nowMilliseconds >= mark.explodeAt then
+			explodeHazardMark(round, mark, arenaPlayers, hitPlayerGuids, nowMilliseconds)
+		else
+			remainingMarks[#remainingMarks + 1] = mark
+			if shouldRefreshWarning then
+				for _, tilePosition in ipairs(mark.tiles) do
+					tilePosition:sendMagicEffect(hazardConfig.warningEffect)
+				end
+			end
+		end
+	end
+	round.hazard.pendingMarks = remainingMarks
+end
+
+local function resetHazard(round)
+	round.hazard.pendingMarks = {}
+	round.hazard.nextMarkAtByGuid = {}
+end
+
+local function hazardTick(arenaId, roundToken)
+	local round = getActiveRound(arenaId, roundToken)
+	if not round then
+		return
+	end
+
+	round.hazard.tickCount = round.hazard.tickCount + 1
+	if isHazardActive(round) then
+		local arena = findArena(arenaId)
+		local arenaPlayers = getArenaPlayers(arena)
+		local nowMilliseconds = systemTime()
+		scheduleHazardMarks(round, arena, arenaPlayers, nowMilliseconds)
+		processHazardMarks(round, arenaPlayers, nowMilliseconds)
+	else
+		resetHazard(round)
+	end
+	addEvent(hazardTick, arenaConfig.hazard.tickMilliseconds, arenaId, roundToken)
+end
+
 local function startRound(arena, difficulty, group, bossQueue)
 	nextRoundToken = nextRoundToken + 1
 	local round = {
@@ -458,6 +575,7 @@ local function startRound(arena, difficulty, group, bossQueue)
 		aliveMonsterIds = {},
 		participantGuids = {},
 		finished = false,
+		hazard = { pendingMarks = {}, nextMarkAtByGuid = {}, lastHitAtByGuid = {}, tickCount = 0 },
 	}
 	roundByArenaId[arena.id] = round
 
@@ -472,6 +590,7 @@ local function startRound(arena, difficulty, group, bossQueue)
 	sendRoundMessage(arena, string.format("Arena %d is now occupied by your group. %d boss(es) are coming, %d at a time.", arena.id, #bossQueue, arenaConfig.waveSize))
 	scheduleNextWave(arena.id, round.token, arenaConfig.secondsBeforeFirstWave)
 	addEvent(watchRound, ROUND_WATCH_INTERVAL_MS, arena.id, round.token)
+	addEvent(hazardTick, arenaConfig.hazard.tickMilliseconds, arena.id, round.token)
 end
 
 local function shuffleInPlace(values)
