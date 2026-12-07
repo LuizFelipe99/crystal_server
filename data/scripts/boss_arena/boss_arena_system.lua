@@ -194,6 +194,46 @@ local function collectGroupNames(group)
 	return groupNames
 end
 
+local PRESET_SLOT_COUNT = 3
+local PRESET_NAME_MAX_LENGTH = 12
+
+local function presetStore(player)
+	return player:kv():scoped("boss-arena-presets")
+end
+
+local function loadPresets(player, difficultyKey)
+	local storedPresets = presetStore(player):get(difficultyKey)
+	if type(storedPresets) ~= "string" then
+		return {}
+	end
+
+	local presets = json.decode(storedPresets)
+	if type(presets) ~= "table" then
+		return {}
+	end
+	return presets
+end
+
+local function storePresets(player, difficultyKey, presets)
+	presetStore(player):set(difficultyKey, json.encode(presets))
+end
+
+local function describePresets(player, difficulty)
+	if not hasPremiumAccount(player) then
+		return {}
+	end
+
+	local presets = loadPresets(player, difficulty.key)
+	local presetList = {}
+	for slot = 1, PRESET_SLOT_COUNT do
+		local preset = presets[tostring(slot)]
+		if type(preset) == "table" then
+			presetList[#presetList + 1] = { slot = slot, name = preset.name, bosses = preset.bosses }
+		end
+	end
+	return presetList
+end
+
 local function sendBossList(player, difficulty)
 	local group = collectGroup(player, difficulty)
 	local bosses = {}
@@ -216,6 +256,8 @@ local function sendBossList(player, difficulty)
 		title = difficulty.label,
 		isVip = hasPremiumAccount(player),
 		maxSelection = maxBossesFor(player),
+		presetSlotCount = PRESET_SLOT_COUNT,
+		presets = describePresets(player, difficulty),
 		secondsPerWave = arenaConfig.secondsPerWave,
 		secondsBetweenWaves = arenaConfig.secondsBetweenWaves,
 		secondsToLeave = arenaConfig.secondsToLeaveAfterRound,
@@ -499,6 +541,68 @@ local function findActiveLeverSession(player)
 	return session
 end
 
+local function sanitizePresetName(presetName, slot)
+	local defaultName = "Preset " .. slot
+	if type(presetName) ~= "string" then
+		return defaultName
+	end
+
+	local allowedCharacters = presetName:gsub("[^%w%s%-_]", "")
+	local cleanName = allowedCharacters:match("^%s*(.-)%s*$"):sub(1, PRESET_NAME_MAX_LENGTH)
+	if cleanName == "" then
+		return defaultName
+	end
+	return cleanName
+end
+
+local function resolvePresetRequest(player, data)
+	local difficulty = findDifficulty(data.difficulty)
+	local slot = tonumber(data.slot)
+	if not difficulty or not slot or slot ~= math.floor(slot) or slot < 1 or slot > PRESET_SLOT_COUNT then
+		return nil
+	end
+
+	if not hasPremiumAccount(player) then
+		sendFailure(player, "Boss presets are available for premium accounts.")
+		return nil
+	end
+	return difficulty, slot
+end
+
+local function sendPresets(player, difficulty, resultMessage)
+	sendToPlayer(player, { action = "presets", difficulty = difficulty.key, presets = describePresets(player, difficulty), message = resultMessage })
+end
+
+local function handleSavePreset(player, data)
+	local difficulty, slot = resolvePresetRequest(player, data)
+	if not difficulty then
+		return
+	end
+
+	local bossQueue, selectionError = resolveBossQueue(player, difficulty, data.bosses)
+	if not bossQueue then
+		sendFailure(player, selectionError)
+		return
+	end
+
+	local presets = loadPresets(player, difficulty.key)
+	presets[tostring(slot)] = { name = sanitizePresetName(data.name, slot), bosses = bossQueue }
+	storePresets(player, difficulty.key, presets)
+	sendPresets(player, difficulty, "saved")
+end
+
+local function handleResetPreset(player, data)
+	local difficulty, slot = resolvePresetRequest(player, data)
+	if not difficulty then
+		return
+	end
+
+	local presets = loadPresets(player, difficulty.key)
+	presets[tostring(slot)] = nil
+	storePresets(player, difficulty.key, presets)
+	sendPresets(player, difficulty, "reset")
+end
+
 local function handleStart(player, requestedBosses)
 	local session = findActiveLeverSession(player)
 	if not session then
@@ -621,6 +725,16 @@ function opcodeEvent.onExtendedOpcode(player, opcode, buffer)
 
 	if data.action == "start" then
 		handleStart(player, data.bosses)
+		return true
+	end
+
+	if data.action == "savePreset" then
+		handleSavePreset(player, data)
+		return true
+	end
+
+	if data.action == "resetPreset" then
+		handleResetPreset(player, data)
 		return true
 	end
 
