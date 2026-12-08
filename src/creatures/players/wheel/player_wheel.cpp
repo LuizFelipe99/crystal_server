@@ -300,11 +300,11 @@ namespace {
 			auto size = std::ssize(spellTable.grade);
 			g_logger().debug("spell area stage {}, grade {}", stage, size);
 			if (spellTable.name == spellName && stage < static_cast<uint8_t>(size)) {
-				const auto &spellData = spellTable.grade[stage];
-				if (spellData.increase.area) {
-					g_logger().debug("[{}] spell with name {}, and stage {} has increase area", __FUNCTION__, spellName, stage);
-
-					return true;
+				for (uint8_t grade = 1; grade <= stage; ++grade) {
+					if (spellTable.grade[grade].increase.area) {
+						g_logger().debug("[{}] spell with name {}, and stage {} has increase area", __FUNCTION__, spellName, stage);
+						return true;
+					}
 				}
 			}
 		}
@@ -895,18 +895,7 @@ uint16_t PlayerWheel::getUnusedPoints() const {
 }
 
 void PlayerWheel::reclaimExcessPoints() {
-	if (!canOpenWheel()) {
-		bool changed = false;
-		for (auto slot : magic_enum::enum_values<WheelSlots_t>()) {
-			if (getPointsBySlotType(slot) > 0) {
-				setPointsBySlotType(static_cast<uint8_t>(slot), 0);
-				changed = true;
-			}
-		}
-		if (changed) {
-			loadPlayerBonusData();
-			saveDBPlayerSlotPointsOnLogout();
-		}
+	if (!m_dataLoaded || !canOpenWheel()) {
 		return;
 	}
 
@@ -1411,7 +1400,7 @@ void PlayerWheel::addSpellBonus(const std::string &spellName, const WheelSpells:
 		m_spellsBonuses[spellName].decrease.manaCost += bonus.decrease.manaCost;
 		m_spellsBonuses[spellName].decrease.secondaryGroupCooldown += bonus.decrease.secondaryGroupCooldown;
 		m_spellsBonuses[spellName].increase.aditionalTarget += bonus.increase.aditionalTarget;
-		m_spellsBonuses[spellName].increase.area = bonus.increase.area;
+		m_spellsBonuses[spellName].increase.area = m_spellsBonuses[spellName].increase.area || bonus.increase.area;
 		m_spellsBonuses[spellName].increase.criticalChance += bonus.increase.criticalChance;
 		m_spellsBonuses[spellName].increase.criticalDamage += bonus.increase.criticalDamage;
 		m_spellsBonuses[spellName].increase.damage += bonus.increase.damage;
@@ -1980,6 +1969,7 @@ void PlayerWheel::saveKVModGrades() const {
  * Functions for load and save player database informations
  */
 void PlayerWheel::loadDBPlayerSlotPointsOnLogin() {
+	m_dataLoaded = true;
 	auto resultString = fmt::format("SELECT `slot` FROM `player_wheeldata` WHERE `player_id` = {}", m_player.getGUID());
 	const DBResult_ptr &result = g_database().storeQuery(resultString);
 	// Ignore if player not have nothing inserted in the table
