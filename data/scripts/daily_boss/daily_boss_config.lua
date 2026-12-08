@@ -16,10 +16,10 @@ return {
 	secondsToClosePortalAfterBossDeath = 30,
 
 	messages = {
-		warning = "O portal do boss diário abre em %d minutos! Boss de hoje: %s.",
-		opened = "O portal do boss diário está aberto! %s aparece na arena em %d minutos.",
-		bossSpawned = "%s apareceu na arena do boss diário!",
-		bossDefeated = "%s foi derrotado! O portal do boss diário fecha em %d segundos.",
-		closed = "O portal do boss diário fechou. Até amanhã!",
+		warning = "The daily boss portal opens in %d minutes! Today's boss: %s.",
+		opened = "The daily boss portal is open! %s appears in the arena in %d minutes.",
+		bossSpawned = "%s has appeared in the daily boss arena!",
+		bossDefeated = "%s has been defeated! The daily boss portal closes in %d seconds.",
+		closed = "The daily boss portal has closed. See you tomorrow!",
 	},
 }
