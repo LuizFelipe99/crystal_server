@@ -3,12 +3,12 @@
 	"openMinute": 0,
 	"bossSpawnDelayMinutes": 5,
 	"bossesByWeekday": {
-		"sunday": "Dragon",
-		"monday": "Dragon",
-		"tuesday": "Dragon",
-		"wednesday": "Dragon",
-		"thursday": "Dragon",
-		"friday": "Dragon",
-		"saturday": "Dragon"
+		"sunday": "Umbrath",
+		"monday": "Umbrath",
+		"tuesday": "Pyrrhax",
+		"wednesday": "Umbrath",
+		"thursday": "Pyrrhax",
+		"friday": "Umbrath",
+		"saturday": "Pyrrhax"
 	}
 }
