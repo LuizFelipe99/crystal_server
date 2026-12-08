@@ -1,0 +1,14 @@
+{
+	"openHour": 21,
+	"openMinute": 0,
+	"bossSpawnDelayMinutes": 5,
+	"bossesByWeekday": {
+		"sunday": "Dragon",
+		"monday": "Dragon",
+		"tuesday": "Dragon",
+		"wednesday": "Dragon",
+		"thursday": "Dragon",
+		"friday": "Dragon",
+		"saturday": "Dragon"
+	}
+}

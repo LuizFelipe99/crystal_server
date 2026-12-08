@@ -1,6 +1,5 @@
 return {
-	openHour = 21,
-	openMinute = 0,
+	scheduleFilePath = "data/json/dailyboss/schedule.json",
 	timezoneOffsetSeconds = -3 * 60 * 60,
 	warningMinutesBeforeOpen = { 15, 5 },
 	checkIntervalMilliseconds = 15 * 1000,
@@ -9,14 +8,13 @@ return {
 	portalActionId = 48210,
 	portalPosition = Position(32343, 32219, 7),
 	arenaEntryPosition = Position(31540, 34024, 5),
+	bossSpawnPosition = Position(31540, 34024, 5),
 	secondsToClosePortalAfterBossDeath = 30,
 
-	bossName = nil,
-	bossSpawnPosition = nil,
-
 	messages = {
-		warning = "O portal do boss diário abre em %d minutos!",
-		opened = "O portal do boss diário está aberto! Ele fica ativo até o boss morrer.",
+		warning = "O portal do boss diário abre em %d minutos! Boss de hoje: %s.",
+		opened = "O portal do boss diário está aberto! %s aparece na arena em %d minutos.",
+		bossSpawned = "%s apareceu na arena do boss diário!",
 		bossDefeated = "%s foi derrotado! O portal do boss diário fecha em %d segundos.",
 		closed = "O portal do boss diário fechou. Até amanhã!",
 	},

@@ -1,14 +1,35 @@
+local json = dofile("data/libs/dkjson.lua")
 local dailyBossConfig = dofile("data/scripts/daily_boss/daily_boss_config.lua")
 
 local SECONDS_PER_MINUTE = 60
 local BOSS_DEATH_EVENT_NAME = "DailyBossDeath"
+local WEEKDAY_KEYS = { "sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday" }
 
 local dailyBossState = {
-	isPortalOpen = false,
 	lastOpenedDayKey = nil,
 	announcedWarnings = {},
 	closeEventId = nil,
+	spawnEventId = nil,
+	bossCreatureId = nil,
 }
+
+local function loadSchedule()
+	local scheduleFile = io.open(dailyBossConfig.scheduleFilePath, "r")
+	if not scheduleFile then
+		logger.error("[DailyBoss] Schedule file {} not found.", dailyBossConfig.scheduleFilePath)
+		return nil
+	end
+	local scheduleContent = scheduleFile:read("*a")
+	scheduleFile:close()
+	local schedule = json.decode(scheduleContent)
+	if type(schedule) ~= "table" or type(schedule.bossesByWeekday) ~= "table" then
+		logger.error("[DailyBoss] Schedule file {} is invalid.", dailyBossConfig.scheduleFilePath)
+		return nil
+	end
+	return schedule
+end
+
+local dailyBossSchedule = loadSchedule()
 
 local function currentEventClock()
 	return os.date("!*t", os.time() + dailyBossConfig.timezoneOffsetSeconds)
@@ -20,8 +41,19 @@ end
 
 local function minutesUntilOpen(eventClock)
 	local currentMinuteOfDay = eventClock.hour * SECONDS_PER_MINUTE + eventClock.min
-	local openMinuteOfDay = dailyBossConfig.openHour * SECONDS_PER_MINUTE + dailyBossConfig.openMinute
+	local openMinuteOfDay = dailyBossSchedule.openHour * SECONDS_PER_MINUTE + dailyBossSchedule.openMinute
 	return openMinuteOfDay - currentMinuteOfDay
+end
+
+local function bossNameForDay(eventClock)
+	return dailyBossSchedule.bossesByWeekday[WEEKDAY_KEYS[eventClock.wday]]
+end
+
+local function findDailyBoss()
+	if not dailyBossState.bossCreatureId then
+		return nil
+	end
+	return Monster(dailyBossState.bossCreatureId)
 end
 
 local function findPortalItem()
@@ -39,7 +71,6 @@ end
 
 local function removePortal()
 	dailyBossState.closeEventId = nil
-	dailyBossState.isPortalOpen = false
 	local portalItem = findPortalItem()
 	if not portalItem then
 		return false
@@ -59,21 +90,47 @@ local function scheduleCloseAfterBossDeath(bossName)
 	dailyBossState.closeEventId = addEvent(removePortal, secondsToClose * 1000)
 end
 
-local function spawnDailyBoss()
-	if not dailyBossConfig.bossName or not dailyBossConfig.bossSpawnPosition then
+local function spawnDailyBoss(bossName)
+	dailyBossState.spawnEventId = nil
+	if findDailyBoss() then
 		return
 	end
-	local dailyBoss = Game.createMonster(dailyBossConfig.bossName, dailyBossConfig.bossSpawnPosition, false, true)
+	local dailyBoss = Game.createMonster(bossName, dailyBossConfig.bossSpawnPosition, false, true)
 	if not dailyBoss then
-		logger.error("[DailyBoss] Could not spawn {} at the configured position.", dailyBossConfig.bossName)
+		logger.error("[DailyBoss] Could not spawn {} at the configured position.", bossName)
 		return
 	end
 	dailyBoss:registerEvent(BOSS_DEATH_EVENT_NAME)
+	dailyBossState.bossCreatureId = dailyBoss:getId()
+	Game.broadcastMessage(string.format(dailyBossConfig.messages.bossSpawned, bossName), MESSAGE_EVENT_ADVANCE)
+end
+
+local function scheduleBossSpawn(bossName)
+	if dailyBossState.spawnEventId or findDailyBoss() then
+		return
+	end
+	dailyBossState.spawnEventId = addEvent(spawnDailyBoss, dailyBossSchedule.bossSpawnDelayMinutes * SECONDS_PER_MINUTE * 1000, bossName)
+end
+
+local function removeDailyBoss()
+	if dailyBossState.spawnEventId then
+		stopEvent(dailyBossState.spawnEventId)
+		dailyBossState.spawnEventId = nil
+	end
+	local dailyBoss = findDailyBoss()
+	dailyBossState.bossCreatureId = nil
+	if dailyBoss then
+		dailyBoss:remove()
+	end
 end
 
 local function openPortal()
-	if findPortalItem() then
-		dailyBossState.isPortalOpen = true
+	if not dailyBossSchedule or findPortalItem() then
+		return false
+	end
+	local bossName = bossNameForDay(currentEventClock())
+	if not bossName then
+		logger.error("[DailyBoss] No boss configured for today.")
 		return false
 	end
 	local portalItem = Game.createItem(dailyBossConfig.portalItemId, 1, dailyBossConfig.portalPosition)
@@ -84,9 +141,8 @@ local function openPortal()
 	portalItem:setActionId(dailyBossConfig.portalActionId)
 	portalItem:setDestination(dailyBossConfig.arenaEntryPosition)
 	dailyBossConfig.portalPosition:sendMagicEffect(CONST_ME_TELEPORT)
-	dailyBossState.isPortalOpen = true
-	spawnDailyBoss()
-	Game.broadcastMessage(dailyBossConfig.messages.opened, MESSAGE_EVENT_ADVANCE)
+	scheduleBossSpawn(bossName)
+	Game.broadcastMessage(string.format(dailyBossConfig.messages.opened, bossName, dailyBossSchedule.bossSpawnDelayMinutes), MESSAGE_EVENT_ADVANCE)
 	return true
 end
 
@@ -96,7 +152,7 @@ local function announcePendingWarning(eventClock, dayKey)
 		local warningKey = dayKey .. "-" .. warningMinutes
 		if remainingMinutes == warningMinutes and not dailyBossState.announcedWarnings[warningKey] then
 			dailyBossState.announcedWarnings[warningKey] = true
-			Game.broadcastMessage(string.format(dailyBossConfig.messages.warning, warningMinutes), MESSAGE_EVENT_ADVANCE)
+			Game.broadcastMessage(string.format(dailyBossConfig.messages.warning, warningMinutes, bossNameForDay(eventClock) or "?"), MESSAGE_EVENT_ADVANCE)
 		end
 	end
 end
@@ -104,6 +160,7 @@ end
 local dailyBossDeath = CreatureEvent(BOSS_DEATH_EVENT_NAME)
 
 function dailyBossDeath.onDeath(creature)
+	dailyBossState.bossCreatureId = nil
 	scheduleCloseAfterBossDeath(creature:getName())
 	return true
 end
@@ -113,6 +170,9 @@ dailyBossDeath:register()
 local dailyBossClock = GlobalEvent("DailyBossPortalClock")
 
 function dailyBossClock.onThink()
+	if not dailyBossSchedule then
+		return true
+	end
 	local eventClock = currentEventClock()
 	local dayKey = buildDayKey(eventClock)
 	announcePendingWarning(eventClock, dayKey)
@@ -132,6 +192,10 @@ dailyBossClock:register()
 local dailyBossCommand = TalkAction("/dailyboss")
 
 function dailyBossCommand.onSay(player, words, param)
+	if not dailyBossSchedule then
+		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Daily boss schedule is missing or invalid. Check the server console.")
+		return true
+	end
 	local command = param:lower():gsub("^%s+", ""):gsub("%s+$", "")
 	if command == "open" then
 		local opened = openPortal()
@@ -142,13 +206,14 @@ function dailyBossCommand.onSay(player, words, param)
 		if dailyBossState.closeEventId then
 			stopEvent(dailyBossState.closeEventId)
 		end
+		removeDailyBoss()
 		local closed = removePortal()
 		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, closed and "Daily boss portal closed." or "The daily boss portal is not open.")
 		return true
 	end
 	if command == "status" then
 		local eventClock = currentEventClock()
-		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, string.format("Portal open: %s. Event clock: %02d:%02d. Opens daily at %02d:%02d.", findPortalItem() and "yes" or "no", eventClock.hour, eventClock.min, dailyBossConfig.openHour, dailyBossConfig.openMinute))
+		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, string.format("Portal open: %s. Boss alive: %s. Today's boss: %s. Event clock: %02d:%02d. Opens daily at %02d:%02d.", findPortalItem() and "yes" or "no", findDailyBoss() and "yes" or "no", bossNameForDay(eventClock) or "none", eventClock.hour, eventClock.min, dailyBossSchedule.openHour, dailyBossSchedule.openMinute))
 		return true
 	end
 	player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Usage: /dailyboss open | close | status")
