@@ -10,5 +10,15 @@
 		"thursday": "Pyrrhax",
 		"friday": "Umbrath",
 		"saturday": "Pyrrhax"
+	},
+	"bosses": {
+		"Umbrath": {
+			"title": "the Ashen Warden",
+			"color": "#9aa4b8"
+		},
+		"Pyrrhax": {
+			"title": "the Crimson Warden",
+			"color": "#e0533a"
+		}
 	}
 }
