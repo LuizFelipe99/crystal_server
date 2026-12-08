@@ -8,7 +8,11 @@ return {
 	portalActionId = 48210,
 	portalPosition = Position(32343, 32219, 7),
 	arenaEntryPosition = Position(31540, 34024, 5),
-	bossSpawnPosition = Position(31540, 34024, 5),
+	bossSpawnPosition = Position(31536, 34056, 6),
+	arenaArea = {
+		from = Position(31507, 34012, 5),
+		to = Position(31564, 34070, 6),
+	},
 	secondsToClosePortalAfterBossDeath = 30,
 
 	messages = {
