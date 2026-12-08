@@ -546,7 +546,8 @@ end
 
 local function processHazardMarks(round, arenaPlayers, nowMilliseconds)
 	local hazardConfig = arenaConfig.hazard
-	local shouldRefreshWarning = round.hazard.tickCount % hazardConfig.warningEffectEveryTicks == 0
+	local refreshEveryTicks = hazardConfig.warningEffectEveryTicks or 0
+	local shouldRefreshWarning = refreshEveryTicks > 0 and round.hazard.tickCount % refreshEveryTicks == 0
 	local hitPlayerGuids = {}
 	local remainingMarks = {}
 	for _, mark in ipairs(round.hazard.pendingMarks) do
