@@ -8,8 +8,8 @@ function talkaction.onSay(player, words, param)
 		return true
 	end
 
-	if effectId < 0 or effectId > 309 then
-		player:sendCancelMessage("Effect ID must be between 0 and 309.")
+	if effectId < 0 or effectId > 65535 then
+		player:sendCancelMessage("Effect ID must be between 0 and 65535.")
 		return true
 	end
 
