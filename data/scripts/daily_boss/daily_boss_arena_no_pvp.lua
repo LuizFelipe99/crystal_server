@@ -9,8 +9,12 @@ local function isInsideDailyBossArena(position)
 		and position.z >= arenaFrom.z and position.z <= arenaTo.z
 end
 
+local function isCreatureValue(value)
+	return value ~= nil and type(value.isCreature) == "function"
+end
+
 local function resolveControllingPlayer(creature)
-	if not creature then
+	if not isCreatureValue(creature) then
 		return nil
 	end
 	if creature:isPlayer() then
@@ -26,6 +30,10 @@ end
 local dailyBossArenaNoPvp = EventCallback("DailyBossArenaNoPvp")
 
 function dailyBossArenaNoPvp.creatureOnTargetCombat(creature, target)
+	if not isCreatureValue(target) then
+		return RETURNVALUE_NOERROR
+	end
+
 	local attackingPlayer = resolveControllingPlayer(creature)
 	local targetPlayer = resolveControllingPlayer(target)
 	if not attackingPlayer or not targetPlayer or attackingPlayer:getId() == targetPlayer:getId() then
