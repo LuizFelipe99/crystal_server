@@ -324,6 +324,63 @@ local function clearMonsterCorpses(arena)
 	end
 end
 
+local function countAliveBosses(round)
+	local aliveCount = 0
+	for _ in pairs(round.aliveMonsterIds) do
+		aliveCount = aliveCount + 1
+	end
+	return aliveCount
+end
+
+local function countRemainingBosses(round)
+	local pendingCount = math.max(0, #round.bossQueue - round.nextBossIndex + 1)
+	return countAliveBosses(round) + pendingCount
+end
+
+local function buildRoundPanel(round)
+	local nowSeconds = os.time()
+	return {
+		action = "roundPanel",
+		totalBosses = #round.bossQueue,
+		remainingBosses = countRemainingBosses(round),
+		elapsedSeconds = nowSeconds - round.startedAtSeconds,
+		waveSecondsLeft = round.waveEndsAtSeconds and math.max(0, round.waveEndsAtSeconds - nowSeconds) or nil,
+		finished = round.finished or nil,
+	}
+end
+
+local function hideRoundPanelForName(playerName)
+	local player = Player(playerName)
+	if player then
+		sendToPlayer(player, { action = "roundPanelHide" })
+	end
+end
+
+local function syncRoundPanel(arena, round)
+	local panel = buildRoundPanel(round)
+	local playerNamesInArena = {}
+	for _, player in ipairs(getArenaPlayers(arena)) do
+		local playerName = player:getName()
+		playerNamesInArena[playerName] = true
+		round.panelPlayerNames[playerName] = true
+		sendToPlayer(player, panel)
+	end
+
+	for playerName in pairs(round.panelPlayerNames) do
+		if not playerNamesInArena[playerName] then
+			round.panelPlayerNames[playerName] = nil
+			hideRoundPanelForName(playerName)
+		end
+	end
+end
+
+local function hideRoundPanel(round)
+	for playerName in pairs(round.panelPlayerNames) do
+		hideRoundPanelForName(playerName)
+	end
+	round.panelPlayerNames = {}
+end
+
 local function closeArena(arenaId, roundToken, closingMessage)
 	local round = getActiveRound(arenaId, roundToken)
 	if not round then
@@ -334,6 +391,8 @@ local function closeArena(arenaId, roundToken, closingMessage)
 	if closingMessage then
 		sendRoundMessage(arena, closingMessage)
 	end
+
+	hideRoundPanel(round)
 
 	removeArenaMonsters(arena)
 	clearMonsterCorpses(arena)
@@ -365,6 +424,8 @@ local function finishRound(arenaId, roundToken)
 	end
 
 	round.finished = true
+	round.waveEndsAtSeconds = nil
+	syncRoundPanel(findArena(arenaId), round)
 	sendRoundMessage(findArena(arenaId), string.format("Round finished! Your loot is in the reward chest. Leaving the arena in %d seconds.", arenaConfig.secondsToLeaveAfterRound))
 	addEvent(closeArena, arenaConfig.secondsToLeaveAfterRound * 1000, arenaId, roundToken, "The boss arena is closing.")
 end
@@ -404,6 +465,8 @@ local function onWaveTimeout(arenaId, roundToken, waveNumber)
 
 	local arena = findArena(arenaId)
 	removeAliveBosses(round)
+	round.waveEndsAtSeconds = nil
+	syncRoundPanel(arena, round)
 	if hasPendingBosses(round) then
 		sendRoundMessage(arena, string.format("Time is up! The remaining bosses vanished. The next bosses arrive in %d seconds.", arenaConfig.secondsBetweenWaves))
 		scheduleNextWave(arenaId, roundToken, arenaConfig.secondsBetweenWaves)
@@ -457,6 +520,8 @@ spawnNextWave = function(arenaId, roundToken)
 	end
 
 	round.waveNumber = round.waveNumber + 1
+	round.waveEndsAtSeconds = os.time() + arenaConfig.secondsPerWave
+	syncRoundPanel(arena, round)
 	sendRoundMessage(arena, string.format("Wave %d: %s. You have %s.", round.waveNumber, table.concat(spawnedNames, " and "), Game.getTimeInWords(arenaConfig.secondsPerWave)))
 	addEvent(onWaveTimeout, arenaConfig.secondsPerWave * 1000, arenaId, roundToken, round.waveNumber)
 end
@@ -467,16 +532,35 @@ local function watchRound(arenaId, roundToken)
 		return
 	end
 
-	if #getArenaPlayers(findArena(arenaId)) == 0 then
+	local arena = findArena(arenaId)
+	if #getArenaPlayers(arena) == 0 then
 		closeArena(arenaId, roundToken)
 		return
 	end
 
+	syncRoundPanel(arena, round)
 	addEvent(watchRound, ROUND_WATCH_INTERVAL_MS, arenaId, roundToken)
 end
 
 local function isWithinMarkArea(position, markCenter)
 	return position.z == markCenter.z and math.abs(position.x - markCenter.x) <= 1 and math.abs(position.y - markCenter.y) <= 1
+end
+
+local function removeMagicFields(tilePosition)
+	local tile = Tile(tilePosition)
+	if not tile then
+		return
+	end
+
+	local magicFields = {}
+	for _, item in ipairs(tile:getItems() or {}) do
+		if ItemType(item:getId()):isMagicField() then
+			magicFields[#magicFields + 1] = item
+		end
+	end
+	for _, magicField in ipairs(magicFields) do
+		magicField:remove()
+	end
 end
 
 local function createHazardMark(arena, center, nowMilliseconds)
@@ -487,6 +571,7 @@ local function createHazardMark(arena, center, nowMilliseconds)
 			local tilePosition = Position(center.x + offsetX, center.y + offsetY, center.z)
 			if isInsideArea(tilePosition, arena) and Tile(tilePosition) then
 				markTiles[#markTiles + 1] = tilePosition
+				removeMagicFields(tilePosition)
 				tilePosition:sendMagicEffect(hazardConfig.warningEffect)
 			end
 		end
@@ -601,6 +686,9 @@ local function startRound(arena, difficulty, group, bossQueue)
 		aliveMonsterIds = {},
 		participantGuids = {},
 		finished = false,
+		startedAtSeconds = os.time(),
+		waveEndsAtSeconds = nil,
+		panelPlayerNames = {},
 		hazard = { pendingMarks = {}, nextMarkAtByGuid = {}, lastHitAtByGuid = {}, tickCount = 0 },
 	}
 	roundByArenaId[arena.id] = round
@@ -613,6 +701,7 @@ local function startRound(arena, difficulty, group, bossQueue)
 		member:teleportTo(entryPosition)
 	end
 	entryPosition:sendMagicEffect(CONST_ME_TELEPORT)
+	syncRoundPanel(arena, round)
 
 	sendRoundMessage(arena, string.format("Arena %d is now occupied by your group. %d boss(es) are coming, %d at a time.", arena.id, #bossQueue, arenaConfig.waveSize))
 	scheduleNextWave(arena.id, round.token, arenaConfig.secondsBeforeFirstWave)
@@ -850,12 +939,17 @@ function bossDeathEvent.onDeath(creature)
 	end
 
 	round.aliveMonsterIds[monsterId] = nil
+	local arena = findArena(arenaId)
 	if hasAliveBosses(round) then
+		syncRoundPanel(arena, round)
 		return true
 	end
 
+	round.waveEndsAtSeconds = nil
+	syncRoundPanel(arena, round)
+
 	if hasPendingBosses(round) then
-		sendRoundMessage(findArena(arenaId), string.format("Wave cleared! The next bosses arrive in %d seconds.", arenaConfig.secondsBetweenWaves))
+		sendRoundMessage(arena, string.format("Wave cleared! The next bosses arrive in %d seconds.", arenaConfig.secondsBetweenWaves))
 		scheduleNextWave(arenaId, round.token, arenaConfig.secondsBetweenWaves)
 		return true
 	end
