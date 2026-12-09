@@ -10,7 +10,7 @@ local function isInsideDailyBossArena(position)
 end
 
 local function isCreatureValue(value)
-	return value ~= nil and type(value.isCreature) == "function"
+	return value ~= nil and type(value.isCreature) == "function" and value:isCreature() == true
 end
 
 local function resolveControllingPlayer(creature)
