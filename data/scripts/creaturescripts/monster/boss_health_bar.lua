@@ -7,7 +7,37 @@ local BROADCAST_DELAY_MS = 150
 local VIEW_RANGE_X = 9
 local VIEW_RANGE_Y = 7
 
+local RESISTANCE_ELEMENTS = {
+	{ combatType = COMBAT_PHYSICALDAMAGE, name = "physical" },
+	{ combatType = COMBAT_FIREDAMAGE, name = "fire" },
+	{ combatType = COMBAT_ICEDAMAGE, name = "ice" },
+	{ combatType = COMBAT_EARTHDAMAGE, name = "earth" },
+	{ combatType = COMBAT_ENERGYDAMAGE, name = "energy" },
+	{ combatType = COMBAT_HOLYDAMAGE, name = "holy" },
+	{ combatType = COMBAT_DEATHDAMAGE, name = "death" },
+}
+
 local pendingBroadcastByMonsterId = {}
+local resistancesByMonsterTypeName = {}
+
+local function describeResistances(monsterType)
+	local typeName = monsterType:name()
+	local cachedResistances = resistancesByMonsterTypeName[typeName]
+	if cachedResistances then
+		return cachedResistances
+	end
+
+	local percentByCombatType = monsterType:getElementList() or {}
+	local resistances = {}
+	for _, element in ipairs(RESISTANCE_ELEMENTS) do
+		local percent = percentByCombatType[element.combatType] or 0
+		if percent > 0 then
+			resistances[#resistances + 1] = { element = element.name, percent = percent }
+		end
+	end
+	resistancesByMonsterTypeName[typeName] = resistances
+	return resistances
+end
 
 local function isBossMonsterType(monsterType)
 	if monsterType:isRewardBoss() then
@@ -36,6 +66,7 @@ local function broadcastBossHealth(monsterId)
 		name = monster:getName(),
 		health = monster:getHealth(),
 		maxHealth = monster:getMaxHealth(),
+		resistances = describeResistances(monster:getType()),
 	})
 end
 
