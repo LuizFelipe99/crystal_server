@@ -12,7 +12,8 @@ local function resetAllBossCooldowns(target)
 		local raceId = monsterType:raceId()
 		if raceId > 0 and not visitedRaceIds[raceId] and isBossType(monsterType) then
 			visitedRaceIds[raceId] = true
-			if target:getBossCooldown(monsterType:name()) > currentTime then
+			local cooldownEndsAt = target:getBossCooldown(monsterType:name())
+			if type(cooldownEndsAt) == "number" and cooldownEndsAt > currentTime then
 				target:setBossCooldown(monsterType:name(), 0)
 				resetBossNames[#resetBossNames + 1] = monsterType:name()
 			end
@@ -58,7 +59,7 @@ function talkaction.onSay(player, words, param)
 		return true
 	end
 
-	if isPlayerGhost(target) and getPlayerGhostAccess(target) > getPlayerGhostAccess(player) then
+	if target:isInGhostMode() and target:getGroup():getId() > player:getGroup():getId() then
 		player:sendCancelMessage("Player " .. targetName .. " not found.")
 		return true
 	end
