@@ -532,16 +532,19 @@ end
 local function scheduleHazardMarks(round, arena, arenaPlayers, nowMilliseconds)
 	local hazardConfig = arenaConfig.hazard
 	local intervalMilliseconds = hazardConfig.markIntervalSeconds * 1000
-	for _, player in ipairs(arenaPlayers) do
-		local playerGuid = player:getGuid()
-		local nextMarkAt = round.hazard.nextMarkAtByGuid[playerGuid]
-		if not nextMarkAt then
-			round.hazard.nextMarkAtByGuid[playerGuid] = nowMilliseconds + math.random(hazardConfig.firstMarkMinDelaySeconds * 1000, intervalMilliseconds)
-		elseif nowMilliseconds >= nextMarkAt then
-			round.hazard.pendingMarks[#round.hazard.pendingMarks + 1] = createHazardMark(arena, player:getPosition(), nowMilliseconds)
-			round.hazard.nextMarkAtByGuid[playerGuid] = nowMilliseconds + intervalMilliseconds
-		end
+	local nextMarkAt = round.hazard.nextMarkAt
+	if not nextMarkAt then
+		round.hazard.nextMarkAt = nowMilliseconds + intervalMilliseconds
+		return
 	end
+	if nowMilliseconds < nextMarkAt then
+		return
+	end
+
+	for _, player in ipairs(arenaPlayers) do
+		round.hazard.pendingMarks[#round.hazard.pendingMarks + 1] = createHazardMark(arena, player:getPosition(), nowMilliseconds)
+	end
+	round.hazard.nextMarkAt = nowMilliseconds + intervalMilliseconds
 end
 
 local function processHazardMarks(round, arenaPlayers, nowMilliseconds)
@@ -567,7 +570,7 @@ end
 
 local function resetHazard(round)
 	round.hazard.pendingMarks = {}
-	round.hazard.nextMarkAtByGuid = {}
+	round.hazard.nextMarkAt = nil
 end
 
 local function hazardTick(arenaId, roundToken)
@@ -601,7 +604,7 @@ local function startRound(arena, difficulty, group, bossQueue)
 		aliveMonsterIds = {},
 		participantGuids = {},
 		finished = false,
-		hazard = { pendingMarks = {}, nextMarkAtByGuid = {}, lastHitAtByGuid = {}, tickCount = 0 },
+		hazard = { pendingMarks = {}, nextMarkAt = nil, lastHitAtByGuid = {}, tickCount = 0 },
 	}
 	roundByArenaId[arena.id] = round
 

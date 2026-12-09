@@ -9,7 +9,6 @@ return {
 	hazard = {
 		markIntervalSeconds = 15,
 		warningSeconds = 3,
-		firstMarkMinDelaySeconds = 2,
 		warningEffect = 536,
 		explosionEffect = CONST_ME_EXPLOSIONAREA,
 		damagePercent = 50,
